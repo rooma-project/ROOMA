@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/useLanguage";
 
 import { useState } from "react";
 import { toast } from "@/lib/toast";
@@ -10,6 +11,7 @@ interface FavoriteButtonProps {
 }
 
 export default function FavoriteButton({ roomId, className = "" }: FavoriteButtonProps) {
+  const { t } = useLanguage();
   const { favoriteIds, toggleFavorite } = useFavorites();
   const [error, setError] = useState(false);
   const isSaved = favoriteIds.includes(roomId);
@@ -23,23 +25,23 @@ export default function FavoriteButton({ roomId, className = "" }: FavoriteButto
           const success = toggleFavorite(roomId);
           setError(!success);
           if (!success) {
-            toast.error("Could not update favorites", "Check your browser storage settings.");
+            toast.error(t("favoriteError"), t("storageError"));
           } else if (isSaved) {
-            toast.info("Removed from favorites", "Room removed from your shortlist.");
+            toast.info(t("favoriteRemoved"), t("favoriteRemovedDesc"));
           } else {
-            toast.success("Saved to favorites", "Room added to your shortlist.");
+            toast.success(t("savedFavorite"), t("favoriteAddedDesc"));
           }
         }}
-        className={`inline-flex w-full items-center justify-center gap-2 border px-4 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-          isSaved ? "border-foreground bg-accent text-foreground" : "border-border bg-white text-foreground hover:border-foreground"
+        className={`rooma-motion-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-center text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+          isSaved ? "border-[#202820] bg-[#D4F65A] text-[#202820]" : "border-[#D5D8CB] bg-white text-[#202820] hover:border-[#202820] hover:bg-[#FAF7F2]"
         }`}
       >
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill={isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
         </svg>
-        {isSaved ? "Saved to favorites" : "Save to favorites"}
+        {isSaved ? t("savedFavorite") : t("saveFavorite")}
       </button>
-      {error && <p role="alert" className="mt-2 text-xs text-red-700">Favorites could not be saved. Check your browser storage settings.</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-700">{t("favoriteErrorDetail")}</p>}
     </div>
   );
 }

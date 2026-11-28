@@ -1,4 +1,8 @@
 "use client";
+import { localizeRoomTitle, localizedNumber } from "@/lib/sampleContentCopy";
+
+import { useLanguage } from "@/lib/useLanguage";
+import { exploreCopy } from "@/lib/exploreCopy";
 
 import { useEffect } from "react";
 import Link from "next/link";
@@ -14,17 +18,29 @@ import {
 
 import type { MapRoom } from "@/data/mapRooms";
 import { formatPrice } from "@/lib/formatPrice";
+import { pulseCategories, pulseIconPaths, type PulsePoint } from "@/lib/cityPulse";
+import { sampleMarket, mapCenter, type Market } from "@/lib/markets";
 
 interface RoomMapProps {
   rooms: MapRoom[];
   selectedRoomId: number | null;
   onSelectRoom: (id: number) => void;
+  market?: Market;
+  points?: readonly PulsePoint[];
+  selectedPointId?: string | null;
+  onSelectPoint?: (id: string) => void;
+  showRooms?: boolean;
+  mobileInteractive?: boolean;
 }
 
 function MapFocus({
   room,
   rooms,
+  point,
+  market,
 }: {
+  point?: PulsePoint;
+  market: Market;
   room: MapRoom | undefined;
   rooms: MapRoom[];
 }) {
@@ -33,10 +49,13 @@ function MapFocus({
   useEffect(() => {
     map.stop();
 
-    if (room) {
-      map.flyTo([room.latitude, room.longitude], Math.max(map.getZoom(), 14), {
-        duration: 0.8,
-      });
+    const target = point ?? room;
+    if (target) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        map.setView([target.latitude, target.longitude], Math.max(map.getZoom(), 14), { animate: false });
+      } else {
+        map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 14), { duration: 0.8 });
+      }
       return;
     }
 
@@ -44,11 +63,30 @@ function MapFocus({
       const bounds = latLngBounds(rooms.map((item) => [item.latitude, item.longitude]));
       map.fitBounds(bounds, { padding: [55, 35], maxZoom: 14, animate: false });
     } else {
-      map.setView([41.03, 29.015], 12, { animate: false });
+      map.setView(mapCenter(market), market.map.zoom, { animate: false });
     }
-  }, [map, room, rooms]);
+  }, [map, room, rooms, point, market]);
 
   return null;
+}
+
+function MapGestures({ enabled }: { enabled: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 1023px)");
+    const sync = () => {
+      if (mobile.matches && !enabled) { map.dragging.disable(); map.touchZoom.disable(); }
+      else { map.dragging.enable(); map.touchZoom.enable(); }
+    };
+    sync();
+    mobile.addEventListener("change", sync);
+    return () => mobile.removeEventListener("change", sync);
+  }, [map, enabled]);
+  return null;
+}
+
+function markerSvg(name: "room" | PulsePoint["category"], size = 18) {
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="${pulseIconPaths[name]}"/></svg>`;
 }
 
 function createPriceIcon(
@@ -62,23 +100,24 @@ function createPriceIcon(
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 6px;
         box-sizing: border-box;
-        width: 100px;
+        width: 116px;
         height: 36px;
         border-radius: 24px;
-        background: ${selected ? "#151515" : "#C7FF35"};
-        color: ${selected ? "#FFFFFF" : "#151515"};
-        border: 2px solid #151515;
+        background: ${selected ? "#202820" : "#D4F65A"};
+        color: ${selected ? "#FFFFFF" : "#202820"};
+        border: 2px solid #202820;
         font-size: 14px;
         font-weight: 800;
         white-space: nowrap;
         box-shadow: 0 4px 12px rgba(0,0,0,0.18);
       ">
-        ${formatPrice(price)}
+        ${markerSvg("room", 15)} ${formatPrice(price)}
       </div>
     `,
-    iconSize: [100, 36],
-    iconAnchor: [50, 18],
+    iconSize: [116, 36],
+    iconAnchor: [58, 18],
     popupAnchor: [0, -20],
   });
 }
@@ -87,17 +126,28 @@ export default function RoomMap({
   rooms,
   selectedRoomId,
   onSelectRoom,
+  market = sampleMarket,
+  points = [],
+  selectedPointId = null,
+  onSelectPoint,
+  showRooms = true,
+  mobileInteractive = false,
 }: RoomMapProps) {
+  const { locale, t, arrow } = useLanguage();
+  const c = exploreCopy[locale];
+  const pointName = (p: PulsePoint) => `${c.example} · ${p.category === "social" ? c.socialSpace : c[p.category]} ${p.id.endsWith("1") ? "A" : "B"}`;
   const selectedRoom = rooms.find(
     (room) => room.id === selectedRoomId
   );
 
+  const selectedPoint = points.find(point => point.id === selectedPointId);
+
   return (
     <MapContainer
-      center={[41.0300, 29.0150]}
-      zoom={12}
+      center={mapCenter(market)}
+      zoom={market.map.zoom}
       scrollWheelZoom={false}
-      className="z-0 h-full w-full"
+      className={`z-0 h-full w-full ${mobileInteractive ? "" : "rooma-map-passive"}`}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -105,9 +155,10 @@ export default function RoomMap({
         maxZoom={19}
       />
 
-      <MapFocus room={selectedRoom} rooms={rooms} />
+      <MapGestures enabled={mobileInteractive}/>
+      <MapFocus room={showRooms ? selectedRoom : undefined} rooms={rooms} point={selectedPoint} market={market} />
 
-      {rooms.map((room) => (
+      {showRooms && rooms.map((room) => (
         <Marker
           key={room.id}
           position={[room.latitude, room.longitude]}
@@ -115,7 +166,7 @@ export default function RoomMap({
             room.price,
             selectedRoomId === room.id
           )}
-          title={`${room.title} - ${formatPrice(room.price)}`}
+          title={`${localizeRoomTitle(locale, room)} - ${formatPrice(room.price)}`} alt={`${localizeRoomTitle(locale, room)} - ${formatPrice(room.price)}`}
           eventHandlers={{
             click: () => onSelectRoom(room.id),
           }}
@@ -123,32 +174,41 @@ export default function RoomMap({
           <Popup>
             <div className="min-w-[180px] py-2">
               <p className="text-xs text-muted">
-                SAMPLE LISTING
+                {t("sampleListing")}
               </p>
 
               <h3 className="text-lg font-bold">
-                {room.title}
+                {localizeRoomTitle(locale, room)}
               </h3>
 
               <p className="text-sm text-muted">
-                {room.location} · {room.size} m²
+                {room.location} · {localizedNumber(locale, room.size)} m²
               </p>
 
               <p className="text-xl font-black">
-                {formatPrice(room.price)} / month
+                {formatPrice(room.price)} {t("monthRent")}
               </p>
 
               <Link
                 href={`/rooms/${room.id}`}
-                className="block bg-accent px-4 py-3 text-center font-bold"
-                style={{ color: "#151515" }}
+                className="block rounded-full bg-[#D4F65A] px-4 py-3 text-center font-bold"
+                style={{ color: "#202820" }}
               >
-                View room ↗
+                {t("exploreSpace")} {arrow}
               </Link>
             </div>
           </Popup>
         </Marker>
       ))}
+      {points.map(point => {
+        const category = pulseCategories.find(item => item.id === point.category)!;
+        return <Marker key={point.id} position={[point.latitude, point.longitude]}
+          title={`${pointName(point)} — ${c.fictional}`} alt={`${pointName(point)} — ${c.fictional}`}
+          icon={divIcon({ className: "", iconSize: [40,40], iconAnchor: [20,20], popupAnchor: [0,-20], html: `<div style="box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:${selectedPointId === point.id ? "3" : "1.5"}px solid #202820;background:${category.color};color:#202820;font-weight:800;box-shadow:0 3px 12px #20282033;">${markerSvg(point.category, 20)}</div>` })}
+          eventHandlers={{click: () => onSelectPoint?.(point.id)}}>
+          <Popup><strong>{pointName(point)}</strong><p>{point.area} · {category.id === "social" ? c.socialSpace : c[category.id]}</p><p>{c.fictional}</p></Popup>
+        </Marker>;
+      })}
     </MapContainer>
   );
 }

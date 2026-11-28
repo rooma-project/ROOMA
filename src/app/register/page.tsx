@@ -1,23 +1,13 @@
-
 import type { Metadata } from "next";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import AuthForm from "@/components/auth/AuthForm";
+import RegisterExperience from "@/components/ui/RegisterExperience";
 
 export const metadata: Metadata = {
-  title: "Create Account | ROOMA",
+  title: "Join ROOMA",
+  description: "Explore the ROOMA registration experience.",
+  robots: { index: false, follow: false },
 };
-
 export default function RegisterPage() {
-  return (
-    <>
-      <Navbar />
-
-      <main>
-        <AuthForm mode="register" />
-      </main>
-
-      <Footer />
-    </>
-  );
+  return <><Navbar/><RegisterExperience/><Footer/></>;
 }
