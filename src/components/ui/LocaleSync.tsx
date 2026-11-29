@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { getLanguageInfo, translate } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
+import { planningCopy } from "@/lib/planningCopy";
 import type { MessageKey } from "@/messages/en";
 
 const titles: Record<string, MessageKey> = {
@@ -28,6 +29,7 @@ export default function LocaleSync() {
     const info = getLanguageInfo(locale);
     document.documentElement.lang = info.locale;
     document.documentElement.dir = info.dir;
+    if (pathname === "/living-tools") { document.title = `${planningCopy[locale].title} | ROOMA`; return; }
     const key = keyForPath(pathname ?? "");
     if (key) {
       const label = translate(locale,key);

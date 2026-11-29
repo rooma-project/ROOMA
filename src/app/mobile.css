@@ -3,15 +3,15 @@
 .rooma-filter-sheet:not([open]) { display:none; }
 body { padding-block-start:env(safe-area-inset-top,0px); padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); }
 @media (max-width:767px) {
-  :root { --rooma-dock-space: calc(92px + env(safe-area-inset-bottom, 0px)); scroll-padding-block-end:var(--rooma-dock-space); }
+  :root { --rooma-dock-space: calc(80px + env(safe-area-inset-bottom, 0px)); scroll-padding-block-end:var(--rooma-dock-space); }
   body { padding-block-end:var(--rooma-dock-space); }
-  .rooma-mobile-dock { position:fixed; z-index:45; inset-inline:0; inset-block-end:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:stretch; gap:2px; padding:7px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px)); border-block-start:1px solid #d5d8cb; background:#faf7f2; color:#202820; box-shadow:0 -8px 28px #20282012; }
-  .rooma-dock-link { display:flex; flex-direction:column; align-items:center; gap:4px; justify-content:flex-start; min-height:65px; min-width:0; padding:3px 2px; border-radius:15px; text-decoration:none; color:#525e50; text-align:center; font-weight:650; -webkit-tap-highlight-color:transparent; }
-  .rooma-dock-icon { display:grid; place-items:center; width:48px; height:31px; border-radius:999px; transition:background .2s,transform .2s; }
+  .rooma-mobile-dock { position:fixed; z-index:45; inset-inline:0; inset-block-end:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:stretch; gap:2px; padding:5px max(8px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px)); border-block-start:1px solid var(--rooma-line); background:var(--rooma-canvas); color:var(--rooma-ink); box-shadow:0 -2px 12px #0000000a; }
+  .rooma-dock-link { display:flex; flex-direction:column; align-items:center; gap:3px; justify-content:flex-start; min-height:62px; min-width:0; padding:3px 2px; border-radius:8px; text-decoration:none; color:var(--rooma-muted); text-align:center; font-weight:600; -webkit-tap-highlight-color:transparent; }
+  .rooma-dock-icon { display:grid; place-items:center; width:40px; height:29px; border-radius:8px; transition:background .12s; }
   .rooma-dock-label { font-size:clamp(.63rem,2.75vw,.75rem); line-height:1.2; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .rooma-dock-link[aria-current] { color:#202820; }
-  .rooma-dock-link[aria-current] .rooma-dock-icon { background:#D4F65A; }
-  .rooma-dock-link:active .rooma-dock-icon { transform:scale(.94); }
+  .rooma-dock-link[aria-current] { color:var(--rooma-ink); }
+  .rooma-dock-link[aria-current] .rooma-dock-icon { background:var(--rooma-lime); color:var(--rooma-on-accent); }
+  .rooma-dock-link:active .rooma-dock-icon { opacity:.8; }
   .rooma-dock-link:focus-visible,.rooma-filter-sheet button:focus-visible,.rooma-mobile-filter-trigger button:focus-visible { outline:2px solid #527118; outline-offset:2px; }
   /* Reserve dock space even while a text field has focus to avoid layout jumps. */
   body:has(:is(textarea,input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=number],[type=tel],[type=url]),[contenteditable=true]):focus) .rooma-mobile-dock { visibility:hidden; pointer-events:none; }

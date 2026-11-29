@@ -1,5 +1,5 @@
 "use client";
-import { localizeRoomDescription, localizeAmenity, localizeRoomTitle, localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
+
 import Link from "next/link";
 import type { Room } from "@/data/rooms";
 import RoomCard from "@/components/rooms/RoomCard";
@@ -7,18 +7,117 @@ import RoomMedia from "@/components/rooms/RoomMedia";
 import BudgetSimulator from "@/components/rooms/BudgetSimulator";
 import FavoriteButton from "@/components/rooms/FavoriteButton";
 import CompareButton from "@/components/rooms/CompareButton";
+import RoomaIcon from "@/components/ui/RoomaIcon";
 import { useLanguage } from "@/lib/useLanguage";
 import { discoveryCopy } from "@/lib/discoveryCopy";
 import { listingCopy } from "@/lib/listingCopy";
-const panel="rounded-[28px] border border-[#D5D8CB] bg-white p-5 sm:p-7";
-export default function RoomDetailExperience({room, allRooms}: {room: Room; allRooms: Room[]}) {
- const {locale,t,arrow,dir}=useLanguage(); const c=discoveryCopy(locale); const l=listingCopy[locale];
- const related=allRooms.filter(item=>item.id!==room.id).slice(0,2);
- return <main id="main-content" className="bg-[#FAF7F2] text-[#202820]" dir={dir}><div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-12 lg:py-14">
- <Link href="/rooms" className="inline-flex min-h-11 items-center rounded-full border border-[#D5D8CB] px-4 text-sm font-semibold hover:bg-white">{dir==="rtl"?"→":"←"} {t("rooms")}</Link>
- <header className="my-7 flex flex-wrap items-end justify-between gap-5"><div><p className="text-xs font-bold tracking-widest text-[#666E61]">ROOMA / {t("sampleListing")}</p><h1 dir="auto" className="mt-3 break-words text-4xl font-black tracking-tight sm:text-6xl">{localizeRoomTitle(locale, room)}</h1><p dir="auto" className="mt-3 text-[#666E61]">{room.location}</p></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-[#CFE5F5] px-4 py-3 text-sm font-semibold"><bdi>{localizedNumber(locale, room.size)} m²</bdi></span><span className="rounded-full bg-[#DCD6FA] px-4 py-3 text-sm font-semibold">{t(room.furnished?"furnished":"unfurnished")}</span></div></header>
- <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"><div className="min-w-0 space-y-5"><RoomMedia room={room} allRooms={allRooms}/><section className={panel}><p className="text-xs font-bold text-[#666E61]">01 / {l.details}</p><h2 className="mt-2 text-2xl font-bold">{l.description}</h2><p dir="auto" className="mt-4 whitespace-pre-wrap leading-relaxed text-[#666E61]">{localizeRoomDescription(locale, room)}</p></section><section className={panel}><p className="text-xs font-bold text-[#666E61]">02 / {l.details}</p><h2 className="mt-2 text-2xl font-bold">{c.amenities}</h2><div className="mt-5 grid gap-3 sm:grid-cols-2">{room.amenities.map(item=><div key={item} className="flex items-center gap-3 rounded-2xl bg-[#FAF7F2] p-4 text-sm"><span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-[#D4F65A]">✓</span><bdi>{localizeAmenity(locale, item)}</bdi></div>)}</div></section><section className="rounded-[28px] bg-[#CFE5F5] p-6"><p className="text-xs font-bold">03 / {t("location")}</p><h2 dir="auto" className="mt-2 text-2xl font-bold">{room.location}</h2><Link href="/map" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#202820] px-5 py-3 text-sm font-bold text-white">{t("map")} {arrow}</Link><p className="mt-3 text-xs">{t("sampleListings")} · {t("yourRegion")}</p></section></div>
- <aside className="min-w-0 space-y-5"><section className={panel}><p className="text-xs font-bold text-[#666E61]">{l.rent}</p><p className="mt-2 text-4xl font-black tracking-tight"><bdi>{localizedPrice(locale, room.price)}</bdi></p><div className="mt-4 rounded-2xl bg-[#EAF3CF] p-4"><p className="text-sm">{t("estimatedTotal")}</p><strong className="mt-1 block text-2xl"><bdi>{localizedPrice(locale, room.price+room.utilities)}</bdi></strong></div><Link href={`/messages/room-${room.id}`} className="rooma-motion-press mt-5 flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#D4F65A] px-5 py-3 text-center font-bold hover:bg-[#202820] hover:text-white"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a9 9 0 0 1-9 9 9.5 9.5 0 0 1-4-.9L3 21l1.4-5a9 9 0 1 1 16.6-4.5Z"/></svg>{c.contact} {arrow}</Link><FavoriteButton roomId={room.id} className="mt-3"/><CompareButton roomId={room.id} className="mt-2"/><p className="mt-4 text-xs text-[#666E61]">{t("stepMessage")}</p></section><BudgetSimulator key={room.id} rent={room.price} deposit={room.deposit} estimatedUtilities={room.utilities}/></aside></div>
- {related.length>0&&<section className="mt-12 border-t border-[#D5D8CB] pt-8"><h2 className="text-3xl font-bold">{c.related}</h2><div className="mt-5 grid gap-5 sm:grid-cols-2 lg:max-w-[900px]">{related.map(item=><RoomCard key={item.id} room={item}/>)}</div></section>}
- </div></main>;
+import { localizeRoomDescription, localizeAmenity, localizeRoomTitle, localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
+
+const styles = `
+.r21-detail {background:var(--rooma-canvas);color:var(--rooma-ink);min-width:0;}
+.r21-shell {max-width:1280px;margin-inline:auto;padding:24px clamp(16px,4vw,52px) 48px;}
+.r21-back {display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.875rem;color:var(--rooma-muted);}
+.r21-head {display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin:12px 0 22px;}
+.r21-head h1 {font-size:clamp(1.75rem,3vw,2.625rem);font-weight:650;line-height:1.18;margin:7px 0;overflow-wrap:anywhere;}
+.r21-meta {display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--rooma-muted);font-size:.9rem;}
+.r21-label {font-size:.78rem;color:var(--rooma-muted);}
+.r21-grid {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:clamp(24px,4vw,48px);align-items:start;}
+.r21-content,.r21-side {min-width:0;}
+.r21-section {padding-block:24px;border-block-end:1px solid var(--rooma-line);min-width:0;}
+.r21-section h2,.r21-related h2 {font-size:1.35rem;font-weight:650;line-height:1.3;margin:0 0 14px;}
+.r21-section p {line-height:1.65;overflow-wrap:anywhere;}
+.r21-facts {display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:.9rem;color:var(--rooma-muted);}
+.r21-amenities {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;}
+.r21-amenity {display:flex;gap:10px;align-items:center;font-size:.94rem;overflow-wrap:anywhere;}
+.r21-side {position:sticky;top:20px;align-self:start;}
+.r21-price {background:var(--rooma-surface);border:1px solid var(--rooma-line);border-radius:16px;padding:22px;}
+.r21-price strong {font-size:1.75rem;font-weight:650;line-height:1.2;}
+.r21-price dl {margin:18px 0;display:grid;gap:12px;font-size:.9rem;}
+.r21-price dl>div {display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+.r21-price dd {text-align:end;margin:0;font-variant-numeric:tabular-nums;flex-shrink:0;}
+.r21-price dt {min-width:0;overflow-wrap:anywhere;}
+.r21-total {border-block-start:1px solid var(--rooma-line);padding-block-start:12px;font-weight:650;}
+.r21-contact {display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px;border-radius:10px;background:var(--rooma-lime);color:var(--rooma-on-accent);font-weight:650;text-align:center;line-height:1.35;text-decoration:none;overflow-wrap:anywhere;}
+.r21-contact:hover {background:var(--rooma-accent-hover);}
+.r21-actions {display:grid;gap:8px;margin-top:10px;}
+.r21-detail :is(a,button):focus-visible {outline:2px solid var(--rooma-focus);outline-offset:3px;}
+.r21-map-link {display:inline-flex;gap:8px;align-items:center;min-height:44px;color:var(--rooma-link);font-size:.9rem;text-decoration:underline;text-underline-offset:4px;}
+.r21-related {margin-top:40px;}
+.r21-related-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:900px;}
+.r21-mobile-contact {display:none;}
+@media(max-width:1023px){.r21-grid{grid-template-columns:minmax(0,1fr);gap:24px}.r21-side{position:static;grid-row:2}.r21-price{padding:18px}.r21-shell{padding-block-start:16px}}
+@media(max-width:767px){.r21-mobile-contact{position:sticky;bottom:var(--rooma-dock-space,80px);z-index:30;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--rooma-surface);border-block:1px solid var(--rooma-line);box-shadow:0 -4px 16px #0000000a}.r21-mobile-contact .r21-contact{max-width:58%;flex:1}.r21-mobile-contact .r21-mobile-price{min-width:0;overflow-wrap:anywhere}.r21-shell{padding-block-end:32px}.r21-related-grid{gap:16px}.r21-price strong{font-size:1.5rem}}
+@media(max-width:479px){.r21-related-grid,.r21-amenities{grid-template-columns:minmax(0,1fr)}}
+`;
+
+export default function RoomDetailExperience({ room, allRooms }: { room: Room; allRooms: Room[] }) {
+  const { locale, t, dir } = useLanguage();
+  const c = discoveryCopy(locale);
+  const l = listingCopy[locale];
+  const related = allRooms.filter(item => item.id !== room.id).slice(0, 2);
+  const title = localizeRoomTitle(locale, room);
+  const price = (value: number) => localizedPrice(locale, value);
+  const contactHref = `/messages/room-${room.id}`;
+
+  return (
+    <main id="main-content" className="r21-detail" lang={locale} dir={dir}>
+      <style>{styles}</style>
+      <div className="r21-shell">
+        <Link href="/rooms" className="r21-back"><RoomaIcon name="back" size={18}/>{t("rooms")}</Link>
+        <header className="r21-head">
+          <div className="min-w-0">
+            <p className="r21-label">{t("sampleListing")}</p>
+            <h1 dir="auto">{title}</h1>
+            <p className="r21-meta"><RoomaIcon name="pin" size={18}/><bdi>{room.location}</bdi></p>
+          </div>
+        </header>
+        <div className="r21-grid">
+          <div className="r21-content">
+            <RoomMedia room={room} allRooms={allRooms}/>
+            <section className="r21-section">
+              <h2>{l.description}</h2>
+              <p dir="auto" className="whitespace-pre-wrap">{localizeRoomDescription(locale, room)}</p>
+              <div className="r21-facts"><span><bdi>{localizedNumber(locale, room.size)} m²</bdi></span><span>{t(room.furnished ? "furnished" : "unfurnished")}</span></div>
+            </section>
+            <section className="r21-section">
+              <h2>{c.amenities}</h2>
+              <ul className="r21-amenities">
+                {room.amenities.map(item => <li key={item} className="r21-amenity"><RoomaIcon name="check" size={18}/><bdi>{localizeAmenity(locale, item)}</bdi></li>)}
+              </ul>
+            </section>
+            <section className="r21-section">
+              <h2>{t("location")}</h2>
+              <p dir="auto">{room.location}</p>
+              <Link href="/map" className="r21-map-link"><RoomaIcon name="map" size={18}/>{t("map")}</Link>
+              <p className="r21-label">{t("sampleListings")} · {t("yourRegion")}</p>
+            </section>
+            <section className="r21-section">
+              <BudgetSimulator key={room.id} rent={room.price} deposit={room.deposit} estimatedUtilities={room.utilities}/>
+            </section>
+          </div>
+          <aside className="r21-side">
+            <section className="r21-price" aria-label={l.pricing}>
+              <p className="r21-label">{l.rent}</p>
+              <p className="mt-1"><strong><bdi>{price(room.price)}</bdi></strong> <span className="r21-label">{t("monthRent")}</span></p>
+              <dl>
+                <div><dt>{l.rent}</dt><dd><bdi>{price(room.price)}</bdi></dd></div>
+                <div><dt>{l.utilities}</dt><dd><bdi>{price(room.utilities)}</bdi></dd></div>
+                <div className="r21-total"><dt>{t("estimatedTotal")}</dt><dd><bdi>{price(room.price + room.utilities)}</bdi></dd></div>
+                <div><dt>{l.deposit}</dt><dd><bdi>{price(room.deposit)}</bdi></dd></div>
+                <div className="r21-total"><dt>{l.moveIn}</dt><dd><bdi>{price(room.price + room.utilities + room.deposit)}</bdi></dd></div>
+              </dl>
+              <Link href={contactHref} className="r21-contact"><RoomaIcon name="chat"/>{c.contact}</Link>
+              <p className="r21-label mt-3">{t("stepMessage")}</p>
+              <div className="r21-actions"><FavoriteButton roomId={room.id}/><CompareButton roomId={room.id}/></div>
+            </section>
+          </aside>
+        </div>
+        {related.length > 0 && <section className="r21-related"><h2>{c.related}</h2><div className="r21-related-grid">{related.map(item => <RoomCard key={item.id} room={item}/>)}</div></section>}
+      </div>
+      <div className="r21-mobile-contact">
+        <div className="r21-mobile-price"><strong><bdi>{price(room.price)}</bdi></strong><p className="r21-label">{t("monthRent")}</p></div>
+        <Link href={contactHref} className="r21-contact"><RoomaIcon name="chat" size={18}/>{c.contact}</Link>
+      </div>
+    </main>
+  );
 }

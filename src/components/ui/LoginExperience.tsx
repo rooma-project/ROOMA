@@ -20,7 +20,7 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" data-directional={name === "arrow" ? "true" : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]}/></svg>;
 }
 const inputClass = "min-h-12 w-full min-w-0 bg-transparent py-3 text-base text-[#202820] placeholder:text-[#666E61] focus:outline-none";
-const fieldClass = "flex items-center gap-3 rounded-2xl border border-[#D5D8CB] bg-[#FAF7F2] px-4 text-[#666E61] focus-within:border-[#527118] focus-within:ring-2 focus-within:ring-[#527118]/30";
+const fieldClass = "flex items-center gap-3 rounded-[10px] border border-[#D5D8CB] bg-[#FAF7F2] px-4 text-[#666E61] focus-within:border-[#527118] focus-within:ring-2 focus-within:ring-[#527118]/30";
 export default function LoginExperience() {
   const { locale, dir, t } = useLanguage();
   const [welcome, intro, emailLabel, passwordLabel, showLabel, hideLabel, demo, tryDemo, notice, noAccount, previewProfile, resetNote] = loginCopy[locale];
@@ -37,24 +37,24 @@ export default function LoginExperience() {
     setSubmitted(true);
   }
   return <main id="main-content" lang={locale} dir={dir} className="bg-[#FAF7F2] text-[#202820]">
-    <div data-submitted={submitted} className="rooma-auth-layout mx-auto grid max-w-[1160px] items-stretch gap-5 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[.95fr_1fr] lg:gap-7 lg:py-16">
-      <section className="rooma-auth-art relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-[32px] bg-[#302E35] p-6 text-[#FAF7F2] sm:p-10">
-        <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/" aria-label={t("home")} dir="ltr" className="text-3xl font-black tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4">rooma<span className="text-[#EDB994]">.</span></Link><span className="rounded-full border border-[#796E78] px-3 py-2 text-xs font-medium text-[#E0D5CB]">{t("studentLiving")}</span></div>
+    <div data-submitted={submitted} className="rooma-auth-layout mx-auto grid max-w-[1160px] items-stretch gap-5 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[.95fr_1fr] lg:gap-7 lg:py-10">
+      <section className="rooma-auth-art relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-[16px] bg-[#242424] p-6 text-[#FAF7F2] sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/" aria-label={t("home")} dir="ltr" className="text-3xl font-black tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4">rooma<span className="text-[#C8E66B]">.</span></Link><span className="rounded-[10px] border border-[#796E78] px-3 py-2 text-xs font-medium text-[#E0D5CB]">{t("studentLiving")}</span></div>
         <AuthScene kind="login" />
-        <div><p className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{t("tagline1")}<br/><span className="font-serif font-normal italic text-[#EDB994]">{t("tagline2")}</span></p><p className="mt-4 max-w-md text-sm leading-relaxed text-[#E0D5CB] sm:text-base">{t("footerDescription")}</p></div>
+        <div><p className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-3xl">{t("tagline1")}<br/><span className="font-medium text-[#C8E66B]">{t("tagline2")}</span></p><p className="mt-4 max-w-md text-sm leading-relaxed text-[#E0D5CB] sm:text-base">{t("footerDescription")}</p></div>
       </section>
-      <section className="rooma-auth-form flex min-w-0 flex-col justify-center rounded-[32px] border border-[#D5D8CB] bg-white p-6 shadow-sm sm:p-10">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DCD6FA]"><Icon name="lock" size={24}/></div>
+      <section className="rooma-auth-form flex min-w-0 flex-col justify-center rounded-[16px] border border-[#D5D8CB] bg-white p-6  sm:p-7">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-[10px] bg-[#E7EBD8]"><Icon name="lock" size={24}/></div>
         <h1 className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{welcome}</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#666E61] sm:text-base">{intro}</p>
-        <div id="login-demo-note" className="mt-5 flex items-start gap-3 rounded-2xl border border-[#D5D8CB] bg-[#FAF7F2] p-4 text-sm leading-relaxed"><Icon name="info"/><p>{demo}</p></div>
+        <div id="login-demo-note" className="mt-5 flex items-start gap-3 rounded-[10px] border border-[#D5D8CB] bg-[#FAF7F2] p-4 text-sm leading-relaxed"><Icon name="info"/><p>{demo}</p></div>
         <form onSubmit={submit} aria-describedby="login-demo-note" autoComplete="off" className="mt-6 grid gap-4">
           <div className="grid gap-2"><label htmlFor="rooma-login-email" className="text-sm font-semibold">{emailLabel}</label><div className={fieldClass}><Icon name="mail"/><input id="rooma-login-email" type="email" dir="ltr" autoCapitalize="none" autoComplete="off" spellCheck={false} required maxLength={254} placeholder="demo@example.com" value={email} onChange={e=>{setEmail(e.target.value);setSubmitted(false);}} className={inputClass}/></div></div>
           <div className="grid gap-2"><label htmlFor="rooma-login-password" className="text-sm font-semibold">{passwordLabel}</label><div className={fieldClass}><Icon name="lock"/><input id="rooma-login-password" type={visible?"text":"password"} dir="ltr" autoComplete="off" spellCheck={false} required maxLength={128} value={password} onChange={e=>{setPassword(e.target.value);setSubmitted(false);}} className={inputClass}/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?hideLabel:showLabel} aria-controls="rooma-login-password" className="rooma-motion-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[#EAF3CF] focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={visible?"eyeOff":"eye"}/></button></div><p className="text-xs leading-relaxed text-[#666E61]">{resetNote}</p></div>
-          <button type="submit" className="rooma-motion-press flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#D4F65A] px-5 py-3 text-center font-bold hover:bg-[#E2FF86] focus-visible:outline-2 focus-visible:outline-offset-4">{tryDemo}<Icon name="arrow" size={18}/></button>
+          <button type="submit" className="rooma-motion-press flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-[#D4F65A] px-5 py-3 text-center font-bold hover:bg-[#E2FF86] focus-visible:outline-2 focus-visible:outline-offset-4">{tryDemo}<Icon name="arrow" size={18}/></button>
         </form>
-        <div role="status" aria-live="polite" aria-atomic="true">{submitted && <div className="mt-4 flex items-start gap-2 rounded-2xl bg-[#EAF3CF] p-4 text-sm leading-relaxed"><Icon name="check"/><p>{notice}</p></div>}</div>
-        <div className="mt-5 grid gap-3 border-t border-[#D5D8CB] pt-5 text-center"><p className="text-sm text-[#666E61]">{noAccount} <Link href="/register" className="font-bold text-[#405B18] underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline-2">{t("createAccount")}</Link></p><Link href="/profile" className="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#D5D8CB] px-4 py-2 text-sm font-semibold hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2">{previewProfile}<Icon name="arrow" size={16}/></Link></div>
+        <div role="status" aria-live="polite" aria-atomic="true">{submitted && <div className="mt-4 flex items-start gap-2 rounded-[10px] bg-[#EAF3CF] p-4 text-sm leading-relaxed"><Icon name="check"/><p>{notice}</p></div>}</div>
+        <div className="mt-5 grid gap-3 border-t border-[#D5D8CB] pt-5 text-center"><p className="text-sm text-[#666E61]">{noAccount} <Link href="/register" className="font-bold text-[#405B18] underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline-2">{t("createAccount")}</Link></p><Link href="/profile" className="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[#D5D8CB] px-4 py-2 text-sm font-semibold hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2">{previewProfile}<Icon name="arrow" size={16}/></Link></div>
       </section>
     </div>
   </main>;

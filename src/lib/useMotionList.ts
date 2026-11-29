@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { layoutDelta, motion, staggerDelay, type Position } from "./motion";
+import { layoutDelta, motion, type Position } from "./motion";
 
 /** Animate keyed, direct grid children, without changing their DOM order or focus. */
 export function useMotionList(order: string, layoutKey: string) {
@@ -21,7 +21,7 @@ export function useMotionList(order: string, layoutKey: string) {
     const bounds = element.getBoundingClientRect();
     const next = new Map<string, Position>();
     const cards = Array.from(element.querySelectorAll<HTMLElement>(":scope > [data-motion-key]"));
-    cards.forEach((card, index) => {
+    cards.forEach(card => {
       const key = card.dataset.motionKey;
       if (!key) return;
       const rect = card.getBoundingClientRect();
@@ -34,10 +34,6 @@ export function useMotionList(order: string, layoutKey: string) {
         running.current.push(card.animate([
           { transform: `translate(${delta.x}px, ${delta.y}px)` }, { transform: "none" },
         ], { duration: motion.reorder, easing: motion.ease }));
-      } else if (!old) {
-        running.current.push(card.animate([
-          { opacity: .75, transform: "translateY(8px)" }, { opacity: 1, transform: "none" },
-        ], { duration: motion.enter, delay: staggerDelay(index), easing: motion.ease, fill: "backwards" }));
       }
     });
     previous.current = next;

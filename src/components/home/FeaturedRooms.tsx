@@ -1,53 +1,90 @@
 "use client";
-
-import { useLanguage } from "@/lib/useLanguage";
-import { sampleMarket } from "@/lib/markets";
-import { RegionGate } from "@/components/ui/RegionSelector";
-
-import { useMotionList } from "@/lib/useMotionList";
-import { useState } from "react";
+import { useId, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { rooms } from "@/data/rooms";
-import type { RoomFilters } from "./SearchBar";
-import MobileRoomFilters from "@/components/ui/MobileRoomFilters";
+import { useLanguage } from "@/lib/useLanguage";
+import { useRegion } from "@/lib/useRegion";
+import { SAMPLE_MARKET_ID } from "@/lib/markets";
+import { exploreCopy } from "@/lib/exploreCopy";
+import { mobileCopy } from "@/lib/mobileNav";
+import { localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
+import { parseSmartSearch, type SearchIntent } from "@/lib/smartSearch";
+import { defaultFilters, discoverRooms, invalidDiscovery, filtersFromIntent, type DiscoveryFilters } from "@/lib/roomDiscovery";
+import { planningCopy } from "@/lib/planningCopy";
+import { usePlanning, saveSearch, removeSearch, searchKey } from "@/lib/planningStore";
 import RoomCard from "@/components/rooms/RoomCard";
+import DesignSelect from "@/components/ui/DesignSelect";
+import RoomaIcon from "@/components/ui/RoomaIcon";
+import { discoveryStyles } from "./room-discovery-styles";
 
-const initialFilters: RoomFilters = { location: "", minPrice: "", maxPrice: "", minSize: "", furnished: "all", sort: "default" };
-const fold = (text: string) => text.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
+const areas = [...new Set(rooms.map(r => r.location.split(",")[0].trim()))];
 export default function FeaturedRooms() {
-  return <RegionGate><FeaturedRoomsContent /></RegionGate>;
-}
-
-function FeaturedRoomsContent() {
-  const { locale,t, arrow } = useLanguage();
-  const [filters, setFilters] = useState<RoomFilters>(initialFilters);
-  const invalidFilters = [filters.minPrice, filters.maxPrice, filters.minSize].some(value => value !== "" && (!Number.isFinite(Number(value)) || Number(value) < 0)) || (filters.minPrice !== "" && filters.maxPrice !== "" && Number(filters.minPrice) > Number(filters.maxPrice));
-  const filteredRooms = invalidFilters ? [] : rooms.filter(room =>
-    fold(room.location).includes(fold(filters.location.trim())) &&
-    (filters.minPrice === "" || room.price >= Number(filters.minPrice)) &&
-    (filters.maxPrice === "" || room.price <= Number(filters.maxPrice)) &&
-    (filters.minSize === "" || room.size >= Number(filters.minSize)) &&
-    (filters.furnished === "all" || (filters.furnished === "yes" && room.furnished) || (filters.furnished === "no" && !room.furnished))
-  );
-  const sortedRooms = [...filteredRooms].sort((a,b) => {
-    switch(filters.sort) {
-      case "price-asc": return a.price-b.price;
-      case "price-desc": return b.price-a.price;
-      case "size-desc": return b.size-a.size;
-      case "size-asc": return a.size-b.size;
-      default: return 0;
+  const {locale, dir, t} = useLanguage();
+  const region = useRegion();
+  const copy = exploreCopy[locale];
+  const pc = planningCopy[locale];
+  const saved = usePlanning();
+  const [saveStatus,setSaveStatus] = useState<"saved"|"error"|null>(null);
+  const id = useId();
+  const [filters,setFilters] = useState<DiscoveryFilters>(defaultFilters);
+  const [query,setQuery] = useState("");
+  const [intent,setIntent] = useState<SearchIntent | null>(null);
+  const invalid = invalidDiscovery(filters);
+  const available = region.ready && region.market?.id === SAMPLE_MARKET_ID;
+  const results = available ? discoverRooms(rooms, filters) : [];
+  const budgetLabel = filters.budgetMode === "total" ? t("monthlyTotal") : t("rentExcluding");
+  const furniture = [{value:"all",label:t("allRooms")},{value:"yes",label:t("furnished")},{value:"no",label:t("unfurnished")}];
+  const sorts = [{value:"default",label:t("sortRecommended")},{value:"price-asc",label:t("sortCheap")},{value:"price-desc",label:t("sortExpensive")},{value:"size-desc",label:t("sortLargest")},{value:"size-asc",label:t("sortSmallest")}];
+  const update = (key: keyof DiscoveryFilters, value: string) => {setFilters(prev=>({...prev,[key]:value}));setIntent(null);};
+  const reset = () => {setFilters({...defaultFilters});setQuery("");setIntent(null);};
+  const active = (Object.keys(defaultFilters) as (keyof DiscoveryFilters)[]).filter(key=>filters[key]!==defaultFilters[key] && key!=="sort");
+  function tag(key: keyof DiscoveryFilters) {
+    switch(key) {
+      case "location": return filters.location;
+      case "minPrice": return `${budgetLabel} · ${t("minimum")}: ${localizedPrice(locale,Number(filters.minPrice))}`;
+      case "maxPrice": return `${budgetLabel} · ${t("maximum")}: ${localizedPrice(locale,Number(filters.maxPrice))}`;
+      case "minSize": return t("minSizeTag",{size:localizedNumber(locale,Number(filters.minSize))});
+      case "furnished": return furniture.find(o=>o.value===filters.furnished)?.label ?? "";
+      case "budgetMode": return budgetLabel;
+      default: return "";
     }
-  });
-  const grid = useMotionList(sortedRooms.map(room => room.id).join(","), locale);
-  function resetFilters() { setFilters({ ...initialFilters }); }
-  return <section lang={locale} id="rooms" className="bg-[#FAF7F2] text-[#202820]">
-    <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 md:px-12 md:py-20">
-      <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#666E61]">✳ {t("roomEdit")} / {sampleMarket.city}</p>
-      <h2 className="text-5xl font-bold leading-[1.04] tracking-tighter md:text-7xl">{t("findSpace")}.</h2>
-      <p className="mb-8 mt-3 font-serif text-xl italic text-[#666E61] md:text-2xl">{t("somewhereYou")}</p>
-      <MobileRoomFilters filters={filters} onChange={setFilters} onReset={resetFilters}/>
-      <div className="my-7 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-[#666E61]" role="status" aria-atomic="true">{invalidFilters ? t("checkFilters") : t(sortedRooms.length === 1 ? "foundRoom" : "foundRooms", {count:sortedRooms.length})}</p><span className="rounded-full border border-[#D5D8CB] bg-white px-3 py-2 text-xs text-[#666E61]">{sampleMarket.city} · {t("demoListings")}</span></div>
-      {invalidFilters ? <div role="alert" className="rounded-[26px] border border-[#E8B9AE] bg-[#FFF2EE] p-6 text-sm text-[#862E25]"><h3 className="mb-2 font-bold">{t("checkFilterTitle")}</h3>{t("invalidRent")}</div> : sortedRooms.length > 0 ? <div ref={grid} className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{sortedRooms.map(room => <div key={room.id} data-motion-key={String(room.id)} className="min-w-0"><RoomCard room={room}/></div>)}</div> : <div className="rounded-[28px] border border-[#D5D8CB] bg-white px-6 py-14 text-center"><div aria-hidden="true" className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-[#DCD6FA] text-3xl">✳</div><h3 className="text-3xl font-bold tracking-tight">{t("nothingYet")}</h3><p className="mt-3 text-[#666E61]">{t("tryOtherFilters")}</p><button type="button" onClick={resetFilters} className="mt-6 rounded-full bg-[#D4F65A] px-6 py-3 font-bold text-[#202820] transition-colors hover:bg-[#202820] hover:text-white">{t("resetFilters")} {arrow}</button></div>}
+  }
+  function submit(e: FormEvent<HTMLFormElement>) {e.preventDefault();if(query.trim()) setIntent(parseSmartSearch(query));}
+  function applyIntent() {if(intent?.hasFilters && !intent.issues.length){setFilters(filtersFromIntent(intent.filters));setIntent(null);setQuery("");}}
+  return <section lang={locale} dir={dir} id="rooms" className="eld">
+    <style>{discoveryStyles}</style>
+    <div className="eld-shell">
+      <header className="eld-head"><div><h1>{t("rooms")}</h1><p>{t("demoListings")} · <bdi>{region.ready ? region.city || t("yourRegion") : t("checkingRegion")}</bdi></p></div><Link className="eld-link" href="/cities"><RoomaIcon name="globe" size={18}/>{t("region")}</Link></header>
+      {!region.ready ? <><p role="status">{t("checkingRegion")}</p><div className="eld-grid" aria-hidden="true">{[1,2,3].map(n=><div className="eld-skeleton" key={n}><div/><span/><span/></div>)}</div></> : !available ? <div className="eld-empty"><h2>{t("noCityListings",{city:region.city || t("yourRegion")})}</h2><Link className="eld-primary" href="/cities">{t("browseCities")}</Link></div> : <>
+        <div className="eld-toolbar">
+          <DesignSelect label={t("location")} value={filters.location} options={[{value:"",label:t("allRooms")},...areas.map(a=>({value:a,label:a})),...(filters.location && !areas.includes(filters.location)?[{value:filters.location,label:filters.location}]:[])]} onChange={v=>update("location",v)} icon="location"/>
+          <DesignSelect label={t("sortBy")} value={filters.sort} options={sorts} onChange={v=>update("sort",v)} icon="wallet"/>
+          <Link className="eld-secondary" href="/map"><RoomaIcon name="map"/>{t("map")}</Link>
+        </div>
+        <details className="eld-panel"><summary><RoomaIcon name="settings"/><span>{mobileCopy[locale][4]}{active.length>0 ? ` (${localizedNumber(locale,active.length)})` : ""}</span><RoomaIcon name="chevron" size={18}/></summary>
+          <div className="eld-fields">
+            <DesignSelect label={t("furnishing")} value={filters.furnished} options={furniture} onChange={v=>update("furnished",v)} icon="location"/>
+            <DesignSelect label={t("quickBudget")} value={filters.budgetMode} options={[{value:"rent",label:t("rentExcluding")},{value:"total",label:t("monthlyTotal")}]} onChange={v=>update("budgetMode",v)} icon="wallet"/>
+            <label className="eld-field" htmlFor={`${id}-min`}>{t("minimum")} · {budgetLabel}<input id={`${id}-min`} type="number" min="0" step="any" inputMode="decimal" value={filters.minPrice} onChange={e=>update("minPrice",e.target.value)} placeholder="0" aria-invalid={invalid || undefined}/></label>
+            <label className="eld-field" htmlFor={`${id}-max`}>{t("maximum")} · {budgetLabel}<input id={`${id}-max`} type="number" min="0" step="any" inputMode="decimal" value={filters.maxPrice} onChange={e=>update("maxPrice",e.target.value)} placeholder={t("noRentLimit")} aria-invalid={invalid || undefined}/></label>
+            <label className="eld-field" htmlFor={`${id}-size`}>{t("minSize")}<input id={`${id}-size`} type="number" min="0" step="any" inputMode="decimal" value={filters.minSize} onChange={e=>update("minSize",e.target.value)} placeholder={t("anySize")} aria-invalid={invalid || undefined}/></label>
+            <button className="eld-secondary" type="button" onClick={reset}>{t("resetFilters")}</button>
+          </div>
+        </details>
+        <details className="eld-panel"><summary><RoomaIcon name="search"/><span>{t("smartSearch")}</span><RoomaIcon name="chevron" size={18}/></summary>
+          <form onSubmit={submit} className="eld-query"><label htmlFor={`${id}-query`}>{copy.describe}</label><div><input id={`${id}-query`} value={query} onChange={e=>{setQuery(e.target.value);setIntent(null);}} maxLength={400} required placeholder={locale === "tr" ? "Kadıköy eşyalı en fazla 18000 TL" : "Furnished room in Kadikoy under 18000 TRY"}/><button type="submit" className="eld-primary">{t("search")}</button></div><p>{copy.queryNote}</p></form>
+          {intent && <div className="eld-review" aria-live="polite"><strong>{intent.hasFilters ? copy.recognized : copy.none}</strong>{intent.hasFilters && <p>{[intent.filters.area,intent.filters.maxBudget!==null?`${intent.filters.budgetMode === "total" ? t("monthlyTotal") : t("rentExcluding")}: ${localizedPrice(locale,intent.filters.maxBudget)}`:null,intent.filters.furnished!==null?t(intent.filters.furnished?"furnished":"unfurnished"):null,intent.filters.minSize!==null?t("minSizeTag",{size:localizedNumber(locale,intent.filters.minSize)}):null].filter(Boolean).join(" · ")}</p>}{(intent.remaining || intent.issues.length>0) && <><p>{copy.review}</p>{intent.remaining && <p>{copy.unknown}: <bdi>{intent.remaining}</bdi></p>}{intent.issues.length>0 && <p>{copy.queryHelp}</p>}</>}{intent.hasFilters && !intent.issues.length && <button className="eld-primary" type="button" onClick={applyIntent}>{copy.recognizedOnly}</button>}</div>}
+        </details>
+        <details className="eld-panel"><summary><RoomaIcon name="note"/><span>{pc.savedSearches}</span><RoomaIcon name="chevron" size={18}/></summary>
+          <div className="eld-review"><button type="button" className="eld-secondary" disabled={invalid} onClick={()=>setSaveStatus(saveSearch(SAMPLE_MARKET_ID,filters)?"saved":"error")}>{pc.saveSearch}</button>
+          {saved.searches.filter(s=>s.market===SAMPLE_MARKET_ID).length===0 && <p>{pc.empty}</p>}
+          {saved.searches.filter(s=>s.market===SAMPLE_MARKET_ID).map(s=><div key={searchKey(s)} style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:8,paddingBlock:8}}><span style={{flex:"1 1 200px"}}>{[s.filters.location||t("allRooms"),s.filters.minPrice?`${t("minimum")} ${localizedPrice(locale,Number(s.filters.minPrice))}`:null,s.filters.maxPrice?`${t("maximum")} ${localizedPrice(locale,Number(s.filters.maxPrice))}`:t("anyBudget"),t(s.filters.budgetMode==="total"?"monthlyTotal":"rentExcluding"),s.filters.furnished!=="all"?t(s.filters.furnished==="yes"?"furnished":"unfurnished"):null,s.filters.minSize?`${s.filters.minSize} m²`:null,sorts.find(o=>o.value===s.filters.sort)?.label].filter(Boolean).join(" · ")}</span><button type="button" className="eld-secondary" onClick={()=>{setFilters({...s.filters});setIntent(null);setQuery("");}}>{pc.openSearch}</button><button type="button" className="eld-secondary" onClick={()=>setSaveStatus(removeSearch(s)?"saved":"error")}>{pc.remove}</button></div>)}<p role="status">{saveStatus?pc[saveStatus]:""}</p></div>
+        </details>
+        {active.length>0 && <div className="eld-chips" aria-label={t("activeFilters")}>{active.map(key=><button type="button" key={key} onClick={()=>update(key,defaultFilters[key])} aria-label={t("removeFilter",{filter:tag(key)})}>{tag(key)}<RoomaIcon name="x" size={16}/></button>)}<button type="button" onClick={reset}>{t("clearFilters")}</button></div>}
+        <div className="eld-result-head"><p role="status" aria-atomic="true">{invalid ? t("checkFilters") : t(results.length===1?"foundRoom":"foundRooms",{count:localizedNumber(locale,results.length)})}</p><Link className="eld-link" href="/compare"><RoomaIcon name="compare" size={18}/>{t("compare")}</Link></div>
+        {invalid ? <div className="eld-empty" role="alert"><h2>{t("checkFilterTitle")}</h2><p>{t("invalidRent")}</p><button className="eld-secondary" type="button" onClick={reset}>{t("resetFilters")}</button></div> : results.length ? <div className="eld-grid">{results.map(room=><RoomCard key={room.id} room={room}/>)}</div> : <div className="eld-empty"><RoomaIcon name="search" size={30}/><h2>{t("noRoomMatch")}</h2><p>{t("tryOtherFilters")}</p><div><button className="eld-primary" type="button" onClick={reset}>{t("resetFilters")}</button><Link className="eld-secondary" href="/cities">{t("browseCities")}</Link></div></div>}
+        <p className="eld-note">{t("roomIntro")}</p>
+      </>}
     </div>
   </section>;
 }

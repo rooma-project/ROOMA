@@ -1,87 +1,98 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Image from "next/image";
-import DesignButton from "./DesignButton";
-import { roomaV2Styles } from "./rooma-v2-styles";
-import { formatPrice } from "@/lib/formatPrice";
-
-const palette = [
-  ["Forest", "#202820"], ["Lime", "#D4F65A"], ["Peach", "#F5B39B"],
-  ["Lavender", "#DCD6FA"], ["Canvas", "#FAF7F2"], ["White", "#FFFFFF"],
-  ["Sky", "#CFE5F5"], ["Muted", "#666E61"],
-];
+import { useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { rooms } from '@/data/rooms';
+import { useLanguage } from '@/lib/useLanguage';
+import { localizeRoomTitle, localizedNumber, localizedPrice } from '@/lib/sampleContentCopy';
+import { everydayThemes, everydayMetrics, type EverydayTheme } from '@/lib/everydayTokens';
+import { everydayLabStyles } from './everydayLabStyles';
 
 export default function DesignSystemPreview() {
-  const [saved, setSaved] = useState(false);
+  const { locale, dir, t } = useLanguage();
+  const [theme, setTheme] = useState<EverydayTheme>('light');
+  const [saved, setSaved] = useState<number[]>([]);
+  const [query, setQuery] = useState('');
+  const [budget, setBudget] = useState('');
+  const [filter, setFilter] = useState({ query: '', budget: '' });
+  const tr = locale === 'tr';
+  const filtered = rooms.filter(room => {
+    const value = `${room.location} ${room.title} ${localizeRoomTitle(locale, room)}`.toLocaleLowerCase(locale);
+    return value.includes(filter.query.trim().toLocaleLowerCase(locale)) && (!filter.budget || room.price + room.utilities <= Number(filter.budget));
+  });
+  const money = (value: number) => localizedPrice(locale, value);
+
   return (
-    <main className="rv-theme">
-      <style>{roomaV2Styles}</style>
-      <div className="rv-shell">
-        <header className="rv-header">
-          <span className="rv-logo">rooma<span className="rv-dot">.</span></span>
-          <DesignButton href="/" variant="outline">Back to ROOMA ↗</DesignButton>
+    <main className="el-lab" data-preview-theme={theme} lang={locale} dir={dir}>
+      <style>{everydayLabStyles}</style>
+      <div className="el-shell">
+        <header className="el-header">
+          <Link href="/" className="el-logo" aria-label={t('home')}>rooma<span className="el-dot">.</span></Link>
+          <span className="el-kicker">Design Lab / V2.1</span>
+          <div className="el-switch" role="group" aria-label={t('appearance')}>
+            <button className="el-btn" type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{t('lightMode')}</button>
+            <button className="el-btn" type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>{tr ? 'Koyu' : 'Dark'}</button>
+          </div>
+          <Link className="el-btn" href="/">{t('home')}</Link>
         </header>
-        <section className="rv-hero">
-          <p className="rv-eyebrow">✳ ROOMA / 2027 Design Lab</p>
-          <h1 className="rv-headline">More than a room.<span className="rv-editorial">A place to belong.</span></h1>
-          <p className="rv-lead">A warmer way to find your space, meet your people and make Istanbul feel like home.</p>
-          <div className="rv-actions">
-            <DesignButton href="/rooms">Explore rooms ↗</DesignButton>
-            <DesignButton href="/roommates" variant="dark">Find your people</DesignButton>
-            <DesignButton href="#palette" variant="outline">Explore the system</DesignButton>
+        <div className="el-intro">
+          <p className="el-kicker">01 / ROOMA Everyday Living</p>
+          <h1>{tr ? 'Günlük hayat için tasarım.' : 'Design for everyday living.'}</h1>
+          <p className="el-muted">{tr ? 'İç tasarım laboratuvarı. Bu önizleme diğer sayfaları, tema tercihini veya kayıtlı favorilerini değiştirmez.' : 'Internal design lab. This preview does not change other pages, theme preferences or saved favorites.'}</p>
+        </div>
+        <section className="el-section" aria-labelledby="el-color-title">
+          <h2 id="el-color-title">02 / {tr ? 'Renk sistemi' : 'Color system'}</h2>
+          <div className="el-swatches">
+            {Object.entries(everydayThemes[theme]).map(([name, color]) => <div key={name} className="el-swatch"><div className="el-color" style={{backgroundColor:color}} aria-hidden="true"/><strong>{name}</strong><code>{color}</code></div>)}
           </div>
+          <p className="el-muted el-note">{tr ? 'Lime yalnızca birincil eylemler ve seçili durumlarda kullanılır. Koyu temada renkli yüzeyler yerine nötr grafit.' : 'Lime is reserved for primary actions and selected states. Neutral graphite replaces tinted dark surfaces.'}</p>
         </section>
-        <section className="rv-section" id="palette" aria-labelledby="palette-title">
-          <p className="rv-eyebrow">01 / Color & typography</p>
-          <h2 id="palette-title" className="rv-sectionTitle">A little warmer. A lot more human.</h2>
-          <div className="rv-swatches">
-            {palette.map(([name, color]) => <div className="rv-swatch" key={name}><div className="rv-color" style={{ backgroundColor: color }} /><strong>{name}</strong><span className="rv-hex">{color}</span></div>)}
-          </div>
-        </section>
-        <section className="rv-section" aria-labelledby="bento-title">
-          <p className="rv-eyebrow">02 / Signature experiences</p>
-          <h2 id="bento-title" className="rv-sectionTitle">Designed around the way you live.</h2>
-          <div className="rv-bento">
-            <article className="rv-tile rv-lavender">
-              <span aria-hidden="true" className="rv-symbol">✳</span>
-              <h3 className="rv-tileTitle">Your living DNA.</h3><p className="rv-tileText">A personal lifestyle card built around your habits.</p><span className="rv-sample">Concept preview</span>
-            </article>
-            <article className="rv-tile rv-peach">
-              <span aria-hidden="true" className="rv-symbol">✦</span>
-              <h3 className="rv-tileTitle">Find your vibe.</h3><p className="rv-tileText">Discover the kind of neighbourhood that feels like you.</p><span className="rv-sample">Concept preview</span>
-            </article>
-            <article className="rv-tile rv-sky">
-              <span aria-hidden="true" className="rv-symbol">↗</span>
-              <h3 className="rv-tileTitle">Make the city yours.</h3><p className="rv-tileText">Explore Istanbul from a student’s point of view.</p><div><DesignButton href="/map" variant="outline">Open map ↗</DesignButton></div>
-            </article>
-            <article className="rv-tile rv-forest">
-              <span className="rv-sample">Illustrative match</span><h3 className="rv-tileTitle">92% chemistry.</h3><div className="rv-progress" role="progressbar" aria-label="Example lifestyle compatibility" aria-valuemin={0} aria-valuemax={100} aria-valuenow={92}><div className="rv-progressFill" /></div><p className="rv-tileText">More than a number. Discover what you have in common.</p>
-            </article>
-          </div>
-        </section>
-        <section className="rv-section" aria-labelledby="card-title">
-          <p className="rv-eyebrow">03 / Cards & microinteractions</p>
-          <h2 id="card-title" className="rv-sectionTitle">Spaces you’ll love.</h2>
-          <article className="rv-card">
-            <div className="rv-photo" style={{ position: "relative", aspectRatio: "16 / 10", maxWidth: 480, overflow: "hidden" }}>
-              <Image src="/images/room-1.jpeg" alt="Example student room" width={768} height={480} sizes="(max-width: 600px) 90vw, 480px" className="rv-photoImage" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
-              <button type="button" className="rv-heart" aria-label={saved ? "Remove from preview favorites" : "Save to preview favorites"} aria-pressed={saved} onClick={() => setSaved(value => !value)}>
-                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
-              </button>
+        <section className="el-section" aria-labelledby="el-type-title">
+          <h2 id="el-type-title">03 / {tr ? 'Tipografi ve bileşenler' : 'Type & components'}</h2>
+          <div className="el-two">
+            <div className="el-panel el-stack">
+              <p className="el-kicker">Geist / Display</p>
+              <p style={{fontSize:'clamp(28px,4vw,40px)',lineHeight:1.12,fontWeight:700,letterSpacing:'-.04em'}}>{t('rooms')}</p>
+              <h3>{t('findRoommate')}</h3>
+              <p className="el-muted">{t('roomIntro')}</p>
+              <p style={{fontFamily:'Georgia,serif',fontStyle:'italic',fontSize:22}}>{tr ? 'Birlikte yaşamak.' : 'Living together.'}</p>
             </div>
-            <div className="rv-cardBody">
-              <p className="rv-eyebrow">Sample listing · Kadıköy, Istanbul</p>
-              <h3 className="rv-cardTitle">Modern student room</h3>
-              <p className="rv-secondary">18 m² · Furnished · Study desk</p>
-              <p className="rv-price">{formatPrice(15000)} <span className="rv-secondary">/ month</span></p>
-              <p className="rv-secondary">Estimated monthly total: {formatPrice(16500)}</p>
-              <DesignButton href="/rooms/1">View room ↗</DesignButton>
-              <p role="status" className="rv-secondary">{saved ? "Saved in this preview only." : "Try the heart button — no real favorites are changed."}</p>
+            <div className="el-panel el-stack">
+              <h3>{tr ? 'Eylemler' : 'Actions'}</h3>
+              <Link className="el-btn el-primary" href="/rooms">{t('search')}</Link>
+              <Link className="el-btn" href="/roommates">{t('roommates')}</Link>
+              <button className="el-btn" type="button" disabled>{t('applyCity')}</button>
+              <label className="el-field">{t('location')}<input readOnly value={t('cityNeighbourhood')} /></label>
             </div>
-          </article>
+          </div>
+          <div className="el-ruler" aria-label={tr ? 'Boşluk ölçüleri, piksel' : 'Spacing scale in pixels'}>{everydayMetrics.space.map(size=><div key={size} className="el-measure"><i style={{width:size}}/><span>{size}px</span></div>)}</div>
         </section>
-        <footer className="rv-footer">ROOMA 2027 · Internal design preview. Existing pages and demo data are unchanged.</footer>
+        <section className="el-section" aria-labelledby="el-rooms-title">
+          <div className="el-row"><h2 id="el-rooms-title">04 / {t('sampleListings')}</h2><Link href="/rooms" className="el-btn">{t('allRooms')}</Link></div>
+          <p className="el-muted">{tr ? 'Yalnızca mevcut örnek ilanlar. Bu alandaki filtre ve kalp kontrolleri deneme amaçlıdır.' : 'Existing sample listings only. Filters and hearts in this area are for preview testing.'}</p>
+          <form className="el-panel el-search" onSubmit={event=>{event.preventDefault();setFilter({query,budget});}}>
+            <label className="el-field">{t('location')}<input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t('cityNeighbourhood')}/></label>
+            <label className="el-field">{t('monthlyTotal')}<select value={budget} onChange={event=>setBudget(event.target.value)}><option value="">{t('anyBudget')}</option>{[15000,18000,20000].map(value=><option key={value} value={value}>{t('maxAmount',{amount:money(value)})}</option>)}</select></label>
+            <button className="el-btn el-primary" type="submit">{t('search')}</button>
+          </form>
+          <div className="el-row"><p className="el-muted" role="status">{t(filtered.length===1?'foundRoom':'foundRooms',{count:filtered.length})}</p><button className="el-btn" type="button" onClick={()=>{setQuery('');setBudget('');setFilter({query:'',budget:''});}}>{t('resetFilters')}</button></div>
+          {filtered.length===0 ? <p className="el-panel">{t('noRoomMatch')}</p> : <div className="el-cards">{filtered.map(room=>{
+            const title = localizeRoomTitle(locale,room);
+            const active = saved.includes(room.id);
+            return <article className="el-card" key={room.id}>
+              <Link href={`/rooms/${room.id}`} className="el-card-link" aria-label={t('viewRoom',{title})}>
+                <div className="el-photo"><Image src={room.image} alt={title} fill sizes="(max-width: 480px) 90vw, (max-width: 760px) 45vw, 32vw"/></div>
+                <h3 dir="auto">{title}</h3><p className="el-muted" dir="auto">{room.location}</p>
+                <p className="el-muted">{t(room.furnished?'furnished':'unfurnished')} · <bdi>{localizedNumber(locale,room.size)} m²</bdi></p>
+                <p className="el-price"><bdi>{money(room.price)}</bdi> {t('monthRent')}</p>
+                <p className="el-muted">{t('estimatedTotal')}: <bdi>{money(room.price+room.utilities)}</bdi></p>
+              </Link>
+              <button className="el-heart" type="button" aria-pressed={active} aria-label={`${t('saveFavorite')}: ${title}`} onClick={()=>setSaved(old=>old.includes(room.id)?old.filter(id=>id!==room.id):[...old,room.id])}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill={active?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg></button>
+            </article>;
+          })}</div>}
+        </section>
+        <footer className="el-section el-muted">ROOMA V2.1 · Everyday Living · Design Lab</footer>
       </div>
     </main>
   );

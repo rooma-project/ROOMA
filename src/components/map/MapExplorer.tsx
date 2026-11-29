@@ -1,41 +1,34 @@
 "use client";
-import { localizeRoomTitle, localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
-
-import { useLanguage } from "@/lib/useLanguage";
-import { exploreCopy } from "@/lib/exploreCopy";
-
-import { getPulsePoints, pulseCategories, straightLineKm, pulseIconPaths, type PulseIconName, type PulseCategory } from "@/lib/cityPulse";
-import { useRegion } from "@/lib/useRegion";
-import { sampleMarket } from "@/lib/markets";
-import CompareButton from "@/components/rooms/CompareButton";
-import { RegionGate } from "@/components/ui/RegionSelector";
-
-import { useMemo, useState } from "react";
+import { useMemo, useState, useId, useRef } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-
-import type { RoomFilters } from "@/components/home/SearchBar";
-import MobileRoomFilters from "@/components/ui/MobileRoomFilters";
+import { rooms } from "@/data/rooms";
 import { mapRooms } from "@/data/mapRooms";
+import { useLanguage } from "@/lib/useLanguage";
+import { exploreCopy } from "@/lib/exploreCopy";
+import { mapCopy } from "@/lib/mapCopy";
+import { mobileCopy } from "@/lib/mobileNav";
+import { localizeRoomTitle, localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
+import { getPulsePoints, pulseCategories, straightLineKm, pulseIconPaths, type PulseIconName, type PulseCategory } from "@/lib/cityPulse";
+import { sampleMarket } from "@/lib/markets";
+import { defaultFilters, discoverRooms, invalidDiscovery, type DiscoveryFilters } from "@/lib/roomDiscovery";
+import { RegionGate } from "@/components/ui/RegionSelector";
+import DesignSelect from "@/components/ui/DesignSelect";
 import FavoriteButton from "@/components/rooms/FavoriteButton";
-const RoomMap = dynamic(() => import("./RoomMap"), {
-  ssr: false,
-  loading: MapLoading,
-});
-function MapLoading() { const { locale } = useLanguage(); return (
-    <div className="flex h-full items-center justify-center bg-background">
-      <p className="animate-pulse text-sm font-semibold text-muted">
-        {exploreCopy[locale].loadingMap}
-      </p>
-    </div>
-  );
-}
+import CompareButton from "@/components/rooms/CompareButton";
+import { discoveryStyles } from "@/components/home/room-discovery-styles";
+import type { ViewportBounds } from "./RoomMap";
 
-function PulseIcon({ name, className = "h-5 w-5" }: { name: PulseIconName; className?: string }) {
-  return <svg aria-hidden="true" focusable="false" className={`shrink-0 ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={pulseIconPaths[name]} /></svg>;
-}
+const RoomMap = dynamic(() => import("./RoomMap"), { ssr: false, loading: MapLoading });
+function MapLoading() { const { locale } = useLanguage(); return <div className="elm-loading" role="status">{exploreCopy[locale].loadingMap}</div>; }
+function PulseIcon({name}: {name:PulseIconName}) {return <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={pulseIconPaths[name]}/></svg>;}
 
+// Coordinates come from the existing map data; content and photos come from the canonical room records.
+const locatedRooms = mapRooms.flatMap(p => { const room = rooms.find(r => r.id === p.id); return room ? [{...p,...room}] : []; });
+const areas = [...new Set(locatedRooms.map(r => r.location.split(",")[0].trim()))];
+const points = getPulsePoints(sampleMarket.id);
+function inBounds(p:{latitude:number;longitude:number}, b:ViewportBounds) {return p.latitude>=b.south && p.latitude<=b.north && p.longitude>=b.west && p.longitude<=b.east;}
 const gestureCopy = {
   "en": [
     "Move the map",
@@ -115,181 +108,95 @@ const gestureCopy = {
   ]
 } as const;
 
-const initialFilters: RoomFilters = {
-  location: "",
-  minPrice: "",
-  maxPrice: "",
-  minSize: "",
-  furnished: "all",
-  sort: "default",
-};
 
-function normalizeLocation(value: string) {
-  return value.trim().toLocaleLowerCase("tr-TR")
-    .normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
-}
-
-export default function MapExplorer() {
-  return <RegionGate><MapExplorerContent /></RegionGate>;
-}
+export default function MapExplorer() { return <RegionGate><MapExplorerContent/></RegionGate>; }
 
 function MapExplorerContent() {
-  const { locale, t, arrow } = useLanguage();
-  const c = exploreCopy[locale];
-  const pointName = (p: {category:PulseCategory; id:string}) => `${c.example} · ${p.category === "social" ? c.socialSpace : c[p.category]} ${p.id.endsWith("1") ? "A" : "B"}`;
-  const { market } = useRegion();
-  const activeMarket = market ?? sampleMarket; // RegionGate prevents unknown markets from rendering.
+  const {locale,dir,t} = useLanguage();
+  const c = exploreCopy[locale]; const mc = mapCopy[locale];
+  const id = useId();
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [filters,setFilters] = useState<DiscoveryFilters>(defaultFilters);
   const [layers,setLayers] = useState<PulseCategory[]>([]);
   const [showRooms,setShowRooms] = useState(true);
   const [mobileInteractive,setMobileInteractive] = useState(false);
-  const [selectedPointId,setSelectedPointId] = useState<string | null>(null);
+  const [selectedRoomId,setSelectedRoomId] = useState<number|null>(null);
+  const [selectedPointId,setSelectedPointId] = useState<string|null>(null);
   const [campusId,setCampusId] = useState("");
-  const points = getPulsePoints(activeMarket.id);
-  const visiblePoints = points.filter(point => layers.includes(point.category));
-  const campus = points.find(point => point.id === campusId && point.category === "campus");
-  function selectRoom(id:number) { setSelectedPointId(null); setSelectedRoomId(id); }
-  function selectPoint(id:string) { setSelectedRoomId(null); setSelectedPointId(id); }
-  const [filters, setFilters] = useState<RoomFilters>(initialFilters);
-  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
-
-  const invalidFilters =
-    [filters.minPrice, filters.maxPrice, filters.minSize].some(
-      (value) => value !== "" && (!Number.isFinite(Number(value)) || Number(value) < 0)
-    ) ||
-    (filters.minPrice !== "" && filters.maxPrice !== "" &&
-      Number(filters.minPrice) > Number(filters.maxPrice));
-
-  const filteredRooms = useMemo(() => {
-    if (invalidFilters) return [];
-
-    return mapRooms.filter((room) => {
-      return (
-        normalizeLocation(room.location).includes(normalizeLocation(filters.location)) &&
-        (filters.minPrice === "" || room.price >= Number(filters.minPrice)) &&
-        (filters.maxPrice === "" || room.price <= Number(filters.maxPrice)) &&
-        (filters.minSize === "" || room.size >= Number(filters.minSize)) &&
-        (filters.furnished === "all" ||
-          (filters.furnished === "yes" && room.furnished) ||
-          (filters.furnished === "no" && !room.furnished))
-      );
-    }).sort((a, b) => {
-      switch (filters.sort) {
-        case "price-asc": return a.price - b.price;
-        case "price-desc": return b.price - a.price;
-        case "size-asc": return a.size - b.size;
-        case "size-desc": return b.size - a.size;
-        default: return 0;
-      }
-    });
-  }, [filters, invalidFilters]);
-
-  function changeFilters(next: RoomFilters) {
-    setFilters(next);
-    setSelectedRoomId(null);
-    setSelectedPointId(null);
-  }
-
-  function resetFilters() {
-    changeFilters({ ...initialFilters });
-  }
-
-  return (
-    <section className="mx-auto max-w-[1600px] bg-[#FAF7F2] px-4 py-12 text-[#202820] sm:px-6 md:px-12 md:py-20">
-      <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-muted">
-        ✳ ROOMA / CITY PULSE
-      </p>
-      <h1 className="max-w-5xl text-4xl font-black leading-[1.12] tracking-tighter sm:text-6xl lg:text-8xl">
-        {t("map")} <span className="block break-words font-serif font-normal italic">{t("makeCityYours")}</span>
-      </h1>
-      <p className="mb-10 mt-6 max-w-xl text-lg leading-relaxed text-muted">
-        {t("yourRegion")}: {activeMarket.city}. {c.fictional}
-      </p>
-
-      <MobileRoomFilters filters={filters} onChange={changeFilters} onReset={resetFilters} />
-      <p className="mt-3 text-xs text-muted">{c.rentNote}</p>
-
-      <section className="my-6 rounded-[28px] border border-[#D5D8CB] bg-white p-4 shadow-sm sm:p-6" aria-label={c.layers}>
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold tracking-widest text-[#666E61]">{t("discover")}</p><h2 className="mt-1 flex items-center gap-2 text-xl font-bold"><PulseIcon name="layers" />{c.layers}</h2></div><span className="rounded-full bg-[#FAF7F2] px-3 py-2 text-xs font-semibold">{t("demo")}</span></div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" aria-pressed={showRooms} onClick={()=>{setShowRooms(v=>!v);setSelectedRoomId(null);}} className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D5D8CB] px-4 py-2 text-sm font-bold transition-colors motion-reduce:transition-none ${showRooms ? "bg-[#D4F65A]" : "bg-[#FAF7F2]"}`}><PulseIcon name="room" /> {t("rooms")} <PulseIcon name={showRooms ? "check" : "plus"} className="h-4 w-4" /></button>
-          {pulseCategories.map(category=><button key={category.id} type="button" aria-pressed={layers.includes(category.id)} onClick={()=>{setLayers(old=>old.includes(category.id)?old.filter(id=>id!==category.id):[...old,category.id]);setSelectedPointId(null);}} data-pulse-layer="true" style={{backgroundColor:layers.includes(category.id)?category.color:"var(--rooma-canvas)",color:layers.includes(category.id)?"#202820":"var(--rooma-ink)"}} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D5D8CB] px-4 py-2 text-sm font-bold transition-colors motion-reduce:transition-none"><PulseIcon name={category.id} /> {category.id === "social" ? c.socialSpace : c[category.id]} <PulseIcon name={layers.includes(category.id)?"check":"plus"} className="h-4 w-4" /></button>)}
-        </div>
-        <p className="mt-3 text-xs text-[#666E61]">{c.fictional}</p>
-        {visiblePoints.length>0 && <div className="mt-4 flex flex-wrap gap-2" aria-label={c.layers}>{visiblePoints.map(point=><button key={point.id} type="button" aria-pressed={selectedPointId===point.id} onClick={()=>selectPoint(point.id)} className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-start text-xs font-semibold ${selectedPointId===point.id?"border-[#202820] bg-[#EAF3CF]":"border-[#D5D8CB] bg-white"}`}><PulseIcon name={point.category} className="h-4 w-4" />{pointName(point)} · {point.area}</button>)}</div>}
-        <div className="mt-5 rounded-2xl bg-[#DCD6FA] p-4"><h3 className="flex items-center gap-2 font-bold"><PulseIcon name="campus" /> {c.radar}</h3><p className="mt-1 text-xs text-[#51476C]">{c.distance}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" aria-pressed={!campus} onClick={()=>setCampusId("")} className={`min-h-11 rounded-full border px-3 py-2 text-sm ${!campus?"border-[#202820] bg-[#202820] text-white":"border-[#B8AED9] bg-white"}`}>{c.off}</button>{points.filter(point=>point.category==="campus").map(point=><button key={point.id} type="button" aria-pressed={campusId===point.id} onClick={()=>{setCampusId(point.id);setLayers(old=>old.includes("campus")?old:[...old,"campus"]);selectPoint(point.id);}} className={`min-h-11 rounded-full border px-3 py-2 text-sm ${campusId===point.id?"border-[#202820] bg-[#202820] text-white":"border-[#B8AED9] bg-white"}`}>{pointName(point)}</button>)}</div></div>
-      </section>
-      <div className="my-6 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted" aria-live="polite">
-          {invalidFilters ? t("checkFilters") : t(filteredRooms.length===1?"foundRoom":"foundRooms",{count:filteredRooms.length})}
-        </p>
-        <Link href="/rooms" className="inline-flex items-center gap-2 rounded-full border border-[#D5D8CB] bg-white px-5 py-3 text-sm font-semibold transition-colors hover:bg-[#D4F65A] motion-reduce:transition-none">
-          <PulseIcon name="list" className="h-4 w-4" /> {c.listView} <PulseIcon name="arrow" className="h-4 w-4" />
-        </Link>
+  const [viewport,setViewport] = useState<ViewportBounds|null>(null);
+  const [area,setArea] = useState<ViewportBounds|null>(null);
+  const invalid = invalidDiscovery(filters);
+  const filteredRooms = useMemo(() => discoverRooms(locatedRooms,filters).flatMap(r=>{const item=locatedRooms.find(p=>p.id===r.id);return item && (!area || inBounds(item,area)) ? [item] : [];}),[filters,area]);
+  const visiblePoints = useMemo(()=>points.filter(p=>layers.includes(p.category)),[layers]);
+  const campus = points.find(p=>p.id===campusId && p.category==="campus");
+  const selected = filteredRooms.find(r=>r.id===selectedRoomId);
+  const label = (category:PulseCategory) => category==="social" ? c.socialSpace : c[category];
+  const pointName = (p:{category:PulseCategory;id:string}) => `${c.example} · ${label(p.category)} ${p.id.endsWith("1")?"A":"B"}`;
+  function clearSelection(){setSelectedRoomId(null);setSelectedPointId(null);}
+  function update(key:keyof DiscoveryFilters,value:string){setFilters(prev=>({...prev,[key]:value}));clearSelection();}
+  function reset(){setFilters({...defaultFilters});setArea(null);clearSelection();}
+  function selectRoom(roomId:number){setSelectedPointId(null);setSelectedRoomId(roomId);setShowRooms(true);}
+  function selectPoint(pointId:string){setSelectedRoomId(null);setSelectedPointId(pointId);}
+  function markerSelected(roomId:number){selectRoom(roomId);if(window.matchMedia("(min-width:1024px)").matches)document.getElementById(`${id}-room-${roomId}`)?.scrollIntoView({block:"nearest",inline:"nearest"});}
+  function focusMap(roomId:number){selectRoom(roomId);if(window.matchMedia("(max-width:1023px)").matches)mapRef.current?.scrollIntoView({block:"start"});}
+  function toggleLayer(category:PulseCategory){setLayers(old=>old.includes(category)?old.filter(x=>x!==category):[...old,category]);setSelectedPointId(null);if(category==="campus" && layers.includes(category))setCampusId("");}
+  const budgetLabel = filters.budgetMode==="total"?t("monthlyTotal"):t("rentExcluding");
+  return <section lang={locale} dir={dir} className="eld elm">
+    <style>{discoveryStyles + mapStyles}</style>
+    <div className="elm-shell">
+      <header className="eld-head"><div><h1>{t("map")}</h1><p>{sampleMarket.city} · {t("demoListings")}</p></div><Link className="eld-secondary" href="/rooms"><PulseIcon name="list"/>{c.listView}</Link></header>
+      <div className="eld-toolbar">
+        <DesignSelect label={t("location")} icon="location" value={filters.location} options={[{value:"",label:t("allRooms")},...areas.map(a=>({value:a,label:a}))]} onChange={v=>update("location",v)}/>
+        <DesignSelect label={t("sortBy")} icon="wallet" value={filters.sort} options={[{value:"default",label:t("sortRecommended")},{value:"price-asc",label:t("sortCheap")},{value:"price-desc",label:t("sortExpensive")},{value:"size-desc",label:t("sortLargest")},{value:"size-asc",label:t("sortSmallest")}]} onChange={v=>update("sort",v)}/>
+        <button type="button" className="eld-secondary" onClick={reset}>{t("resetFilters")}</button>
       </div>
-
-      {invalidFilters && (
-        <p role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {t("invalidRent")}
-        </p>
-      )}
-
-      <div className="mb-3 flex lg:hidden">
-        <button type="button" aria-pressed={mobileInteractive} onClick={()=>setMobileInteractive(v=>!v)} className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D5D8CB] px-4 py-2 text-sm font-semibold ${mobileInteractive?"bg-[#D4F65A]":"bg-white"}`}>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg>
-          {gestureCopy[locale][mobileInteractive?1:0]}
-        </button>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="relative isolate h-[420px] min-w-0 overflow-hidden rounded-[28px] border border-[#D5D8CB] bg-white shadow-sm lg:h-[620px]">
-          <RoomMap rooms={filteredRooms} selectedRoomId={selectedRoomId} onSelectRoom={selectRoom} market={activeMarket} points={visiblePoints} selectedPointId={selectedPointId} onSelectPoint={selectPoint} showRooms={showRooms} mobileInteractive={mobileInteractive} />
+      <details className="eld-panel"><summary><span>{mobileCopy[locale][4]}</span><span aria-hidden="true" className="elm-chevron"/></summary><div className="eld-fields">
+        <DesignSelect label={t("quickBudget")} icon="wallet" value={filters.budgetMode} options={[{value:"rent",label:t("rentExcluding")},{value:"total",label:t("monthlyTotal")}]} onChange={v=>update("budgetMode",v)}/>
+        <DesignSelect label={t("furnishing")} icon="location" value={filters.furnished} options={[{value:"all",label:t("allRooms")},{value:"yes",label:t("furnished")},{value:"no",label:t("unfurnished")}]} onChange={v=>update("furnished",v)}/>
+        {(["minPrice","maxPrice","minSize"] as const).map((key,i)=><label key={key} className="eld-field" htmlFor={`${id}-${key}`}>{i===2?t("minSize"):`${i===0?t("minimum"):t("maximum")} · ${budgetLabel}`}<input id={`${id}-${key}`} type="number" min="0" step="any" inputMode="decimal" value={filters[key]} onChange={e=>update(key,e.target.value)} aria-invalid={invalid || undefined}/></label>)}
+      </div></details>
+      {invalid && <p role="alert" className="eld-note">{t("checkFilters")}</p>}
+      <div className="elm-split">
+        <div className="elm-list">
+          <div className="eld-result-head"><h2 aria-live="polite">{t(filteredRooms.length===1?"foundRoom":"foundRooms",{count:filteredRooms.length})}</h2>{area && <button className="eld-secondary" type="button" onClick={()=>{setArea(null);clearSelection();}}>{mc[1]}</button>}</div>
+          {filteredRooms.map(room=><article key={room.id} id={`${id}-room-${room.id}`} className="elm-card" data-selected={selectedRoomId===room.id}>
+            <div className="elm-photo"><Link href={`/rooms/${room.id}`} aria-label={t("viewRoom",{title:localizeRoomTitle(locale,room)})}><Image src={room.image} alt={localizeRoomTitle(locale,room)} fill sizes="(max-width: 599px) 40vw, 180px" className="object-cover"/></Link><FavoriteButton roomId={room.id} compact className="elm-favorite"/></div>
+            <div className="elm-card-body"><p className="elm-muted">{room.location} · <bdi>{localizedNumber(locale,room.size)} m²</bdi></p><h3><Link href={`/rooms/${room.id}`}>{localizeRoomTitle(locale,room)}</Link></h3><p className="elm-muted">{t(room.furnished?"furnished":"unfurnished")}</p><p><strong><bdi>{localizedPrice(locale,room.price)}</bdi></strong> <span className="elm-muted">{t("monthRent")}</span></p><p className="elm-muted">{t("estimatedTotal")}: <bdi>{localizedPrice(locale,room.price+room.utilities)}</bdi></p>
+              {campus && <p className="elm-distance"><PulseIcon name="campus"/><span><bdi>{straightLineKm(room,campus).toLocaleString(locale,{maximumFractionDigits:1})} km</bdi> · {pointName(campus)}<br/>{c.distance}</span></p>}
+              <div className="elm-card-actions"><button type="button" className="eld-secondary" aria-pressed={selectedRoomId===room.id} onClick={()=>focusMap(room.id)}><PulseIcon name={selectedRoomId===room.id?"check":"pin"}/>{selectedRoomId===room.id?c.selectedMap:c.showMap}</button><CompareButton roomId={room.id} className="elm-compare"/></div>
+            </div></article>)}
+          {filteredRooms.length===0 && <div className="eld-empty"><h2>{invalid?t("checkFilterTitle"):t("noRoomMatch")}</h2><p>{t("tryOtherFilters")}</p><button className="eld-primary" type="button" onClick={reset}>{t("resetFilters")}</button></div>}
         </div>
-
-        <div className="min-w-0 space-y-4 lg:max-h-[620px] lg:overflow-y-auto">
-          {filteredRooms.map((room) => {
-            const isSelected = selectedRoomId === room.id;
-            return (
-              <article key={room.id} className={`rounded-[26px] border bg-white p-4 transition-colors motion-reduce:transition-none ${isSelected ? "border-foreground ring-1 ring-inset ring-foreground" : "border-border"}`}>
-                <div className="relative aspect-[16/9] overflow-hidden rounded-2xl">
-                  <Image src={room.image} alt={localizeRoomTitle(locale, room)} fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover" />
-                  <span className="absolute left-3 top-3 rounded-full bg-[#D4F65A] px-3 py-2 text-xs font-bold">
-                    {localizedPrice(locale, room.price)} {t("monthRent")}
-                  </span>
-                </div>
-                <div className="pt-5">
-                  <h2 className="text-2xl font-black tracking-tight">{localizeRoomTitle(locale, room)}</h2>
-                  <p className="mt-2 text-sm text-muted">{room.location} · {localizedNumber(locale, room.size)} m²</p>
-                  <p className="mt-2 text-sm text-muted">{room.furnished ? t("furnished") : t("unfurnished")}</p>
-                  <p className="mt-2 text-sm font-bold">{t("estimatedTotal")}:  {localizedPrice(locale, room.price + room.utilities)}</p>
-                  {campus && <p className="mt-3 flex items-center gap-2 rounded-xl bg-[#DCD6FA] p-3 text-xs font-semibold"><PulseIcon name="campus" className="h-4 w-4" />{pointName(campus)}: {straightLineKm(room,campus).toLocaleString(locale,{maximumFractionDigits:1})} km · {c.distance}</p>}
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <button type="button" aria-pressed={isSelected} onClick={() => {setShowRooms(true); selectRoom(room.id);}} className={`inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition-colors motion-reduce:transition-none ${isSelected ? "bg-[#202820] text-white" : "bg-[#D4F65A] hover:bg-[#202820] hover:text-white"}`}>
-                      <PulseIcon name={isSelected ? "check" : "pin"} className="h-4 w-4" /> {isSelected ? c.selectedMap : c.showMap}
-                    </button>
-                    <Link href={`/rooms/${room.id}`} className="rounded-full border border-[#D5D8CB] px-4 py-3 text-sm font-semibold hover:bg-[#FAF7F2]">
-                      {t("exploreSpace")} {arrow}
-                    </Link>
-                  </div>
-                  <FavoriteButton roomId={room.id} className="mt-3" />
-                  <CompareButton roomId={room.id} className="mt-2" />
-                </div>
-              </article>
-            );
-          })}
-
-          {filteredRooms.length === 0 && (
-            <div className="rounded-[28px] border border-[#D5D8CB] bg-white px-6 py-12 text-center">
-              <h2 className="text-2xl font-black tracking-tight">{invalidFilters ? t("checkFilterTitle") : t("noRoomMatch")}</h2>
-              <p className="mt-3 text-sm text-muted">{t("tryOtherFilters")}</p>
-              <button type="button" onClick={resetFilters} className="mt-5 rounded-full bg-[#D4F65A] px-5 py-3 text-sm font-bold hover:bg-[#202820] hover:text-white">
-                {t("resetFilters")} {arrow}
-              </button>
-            </div>
-          )}
+        <div className="elm-map-side" ref={mapRef}>
+          <div className="elm-map-toolbar"><button type="button" className="eld-secondary" disabled={!viewport} onClick={()=>{if(viewport){setArea(viewport);clearSelection();}}}><PulseIcon name="pin"/>{mc[0]}</button><button className="eld-secondary elm-mobile-gesture" type="button" aria-pressed={mobileInteractive} onClick={()=>setMobileInteractive(v=>!v)}>{gestureCopy[locale][mobileInteractive?1:0]}</button></div>
+          <div className="elm-map-frame"><RoomMap rooms={filteredRooms} selectedRoomId={selectedRoomId} onSelectRoom={markerSelected} market={sampleMarket} points={visiblePoints} selectedPointId={selectedPointId} onSelectPoint={selectPoint} showRooms={showRooms} mobileInteractive={mobileInteractive} fitResults={!area} onViewportChange={setViewport}/></div>
+          {selected && <div className="elm-selection" aria-live="polite"><Link href={`/rooms/${selected.id}`}>{localizeRoomTitle(locale,selected)}</Link><strong><bdi>{localizedPrice(locale,selected.price)}</bdi></strong><a className="eld-link" href={`#${id}-room-${selected.id}`}>{c.listView}</a></div>}
+          <details className="eld-panel elm-layers"><summary><PulseIcon name="layers"/><span>{c.layers}</span><span aria-hidden="true" className="elm-chevron"/></summary><div className="elm-layer-body">
+            <div className="elm-layer-buttons"><button type="button" className="eld-secondary" aria-pressed={showRooms} onClick={()=>{setShowRooms(v=>!v);setSelectedRoomId(null);}}><PulseIcon name="room"/>{t("rooms")}</button>{pulseCategories.map(cat=><button key={cat.id} className="eld-secondary" type="button" aria-pressed={layers.includes(cat.id)} onClick={()=>toggleLayer(cat.id)}><PulseIcon name={cat.id}/>{label(cat.id)}</button>)}</div>
+            <p className="elm-muted">{c.fictional}</p>
+            {visiblePoints.length>0 && <div className="elm-layer-buttons">{visiblePoints.map(p=><button key={p.id} className="eld-secondary" type="button" aria-pressed={selectedPointId===p.id} onClick={()=>selectPoint(p.id)}>{pointName(p)} · {p.area}</button>)}</div>}
+            <h3>{c.radar}</h3><DesignSelect label={c.campus} icon="location" value={campusId} options={[{value:"",label:c.off},...points.filter(p=>p.category==="campus").map(p=>({value:p.id,label:pointName(p)}))]} onChange={v=>{setCampusId(v);if(v){setLayers(old=>old.includes("campus")?old:[...old,"campus"]);selectPoint(v);}else setSelectedPointId(null);}}/><p className="elm-muted">{c.distance}</p>
+          </div></details>
+          <p className="elm-muted">{mc[4]} · {c.fictional}</p>
         </div>
       </div>
-      <p className="mt-6 text-xs text-muted">
-        {c.fictional} {t("roomIntro")}
-      </p>
-    </section>
-  );
+    </div>
+  </section>;
 }
+
+const mapStyles = `
+.elm-shell{max-width:1560px;margin:auto;padding:24px clamp(14px,3vw,40px) 44px;min-width:0}
+.elm-split{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);align-items:start;gap:24px;margin-top:16px;min-width:0}
+.elm-list,.elm-map-side{min-width:0}.elm-list{display:grid;gap:12px}.elm-list .eld-result-head{margin:0;min-height:44px}.elm-list h2{font-weight:650;font-size:1.1rem}
+.elm-card{display:grid;grid-template-columns:minmax(110px,0.8fr) minmax(0,1.2fr);gap:14px;border:1px solid var(--rooma-line);background:var(--rooma-surface);border-radius:14px;padding:12px;min-width:0;scroll-margin-block-start:110px}
+.elm-card[data-selected=true]{border-color:var(--rooma-link);box-shadow:inset 0 0 0 1px var(--rooma-link)}
+.elm-photo{position:relative;align-self:start;aspect-ratio:4/3;min-width:0;border-radius:10px;background:var(--rooma-raised);isolation:isolate}.elm-photo>a{position:absolute;inset:0;overflow:hidden;border-radius:10px}.elm-favorite{position:absolute;inset-block-start:5px;inset-inline-end:5px;z-index:1}.elm-favorite button{width:44px!important;min-width:44px;padding:0!important;border-radius:50%!important}
+.elm-card-body{display:grid;align-content:start;gap:6px;min-width:0;overflow-wrap:anywhere}.elm-card-body p{margin:0}.elm-card-body h3{font-size:1rem;font-weight:650;line-height:1.4;margin:0}.elm-card-body h3 a:hover{text-decoration:underline}.elm-muted{color:var(--rooma-muted);font-size:.8rem;line-height:1.5;margin:4px 0}.elm-card-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:start;margin-top:4px}.elm-card-actions .eld-secondary{font-size:.8rem;padding:8px 10px}.elm-compare button{border-radius:10px!important;min-height:44px;font-size:.8rem}.elm-compare{max-width:100%}.elm-distance{display:flex;gap:6px;font-size:.78rem;color:var(--rooma-muted);line-height:1.45}.elm-distance svg{flex:none}
+.elm-map-side{position:sticky;top:96px;display:grid;gap:10px;scroll-margin-block-start:100px}.elm-map-toolbar{display:flex;flex-wrap:wrap;gap:8px}.elm-map-toolbar button:disabled{opacity:.55;cursor:not-allowed}.elm-mobile-gesture{display:none!important}.elm-map-frame{height:clamp(360px,58dvh,650px);position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--rooma-line);border-radius:14px;background:var(--rooma-raised)}.elm-map-frame .leaflet-container{height:100%;width:100%;background:var(--rooma-raised);font-family:inherit}.elm-loading{height:100%;display:grid;place-items:center;font-size:.875rem;color:var(--rooma-muted)}
+.elm-selection{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--rooma-line);border-radius:10px;background:var(--rooma-surface);font-size:.875rem}.elm-selection>a:first-child{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.elm-selection>a:hover{text-decoration:underline}.elm-layers{margin:0!important}.elm-layer-body{display:grid;gap:10px;border-top:1px solid var(--rooma-line);padding:12px}.elm-layer-body h3{font-weight:650;margin:0}.elm-layer-buttons{display:flex;gap:6px;flex-wrap:wrap}.elm-layer-buttons .eld-secondary{font-size:.8rem;padding:8px 10px}.elm [aria-pressed=true].eld-secondary{border-color:var(--rooma-link);background:var(--rooma-soft);color:var(--rooma-ink)}.elm-chevron{flex:none!important;width:8px;height:8px;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(45deg);margin-inline:6px}.elm details[open] .elm-chevron{transform:rotate(225deg)}
+.elm-map-frame .elm-price-pin{box-sizing:border-box;display:grid;place-items:center;width:100%;height:100%;background:#fff;color:#242424;border:1px solid #777;border-radius:18px;font-size:13px;font-weight:700;box-shadow:0 2px 7px #0003;white-space:nowrap}.elm-map-frame .elm-price-pin[data-selected=true]{background:#242424;color:#fff;border-color:#242424;box-shadow:0 0 0 2px #C8E66B,0 2px 7px #0003}
+.elm-map-frame .leaflet-popup-content-wrapper,.elm-map-frame .leaflet-popup-tip{background:var(--rooma-surface);color:var(--rooma-ink)}.elm-map-frame .leaflet-popup-content{color:var(--rooma-ink);overflow-wrap:anywhere}.elm-map-frame .leaflet-popup-content a.elm-popup-link{display:block;background:var(--rooma-lime);color:var(--rooma-on-accent);padding:10px;text-align:center;border-radius:8px;font-weight:650;text-decoration:none}.elm-map-frame .leaflet-popup-close-button{color:var(--rooma-ink)}
+.elm-map-warning{position:absolute;z-index:500;inset-inline:8px;bottom:26px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--rooma-line);border-radius:10px;background:var(--rooma-surface);color:var(--rooma-ink);font-size:.8rem}.elm-map-warning button{min-height:44px}
+@media(max-width:1023px){.elm-split{grid-template-columns:minmax(0,1fr)}.elm-map-side{position:static;grid-row:1;scroll-margin-block-start:85px}.elm-mobile-gesture{display:inline-flex!important}.elm-map-frame{height:clamp(300px,46dvh,460px)}.elm-map-frame .rooma-map-passive.leaflet-container{touch-action:pan-y pinch-zoom!important}.elm-card{scroll-margin-block-start:85px}}
+@media(max-width:420px){.elm-card{grid-template-columns:minmax(94px,.75fr) minmax(0,1.25fr);gap:10px;padding:10px}.elm-card-actions{display:grid;justify-items:start}.elm-map-frame{height:320px}}
+`;
