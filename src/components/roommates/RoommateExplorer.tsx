@@ -1,63 +1,35 @@
 "use client";
-
+import { localizeDepartment, localizeBio, localizedPrice } from "@/lib/sampleContentCopy";
 import { useState } from "react";
 import Link from "next/link";
+import { RegionGate } from "@/components/ui/RegionSelector";
 import { roommates } from "@/data/roommates";
 import { useSavedPreferences } from "@/lib/useSavedPreferences";
 import { calculateMatch } from "@/lib/roommateMatching";
-import { formatPrice } from "@/lib/formatPrice";
+import { createLivingDna } from "@/lib/livingDna";
+import { localizeConflict } from "@/lib/exploreCopy";
+import { useLanguage } from "@/lib/useLanguage";
+import { discoveryCopy } from "@/lib/discoveryCopy";
+import { accountCopy } from "@/lib/accountCopy";
+import { sampleMarket, foldCity } from "@/lib/markets";
+import { useMotionList } from "@/lib/useMotionList";
 
-export default function RoommateExplorer() {
-  const preferences = useSavedPreferences();
-  const [showConflicts, setShowConflicts] = useState(false);
-  const profiles = roommates.map((roommate) => ({ roommate, match: preferences ? calculateMatch(preferences, roommate.preferences) : null }));
-  const visible = profiles.filter(({ match }) => showConflicts || !match || match.score !== null)
-    .sort((a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1));
-  const excluded = profiles.filter(({ match }) => match && match.score === null).length;
-
-  return (
-    <section className="mx-auto max-w-[1440px] px-6 py-16 md:px-12 md:py-24">
-      <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-muted">ROOMA / Roommate matching</p>
-      <h1 className="text-5xl font-black leading-[1.12] tracking-tighter sm:text-6xl lg:text-8xl">Meet your people.</h1>
-      <p className="mb-10 mt-6 max-w-2xl text-lg leading-relaxed text-muted">Discover students in Istanbul who share your lifestyle and find a home that feels right.</p>
-      <div className="mb-8 flex flex-col gap-5 border border-border bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-black tracking-tight">{preferences ? "Your matches are ready." : "Make it personal."}</h2>
-          <p className="mt-2 text-sm text-muted">{preferences ? "Based on your saved lifestyle answers in this browser tab." : "Complete and save your preferences to unlock compatibility scores."}</p>
-        </div>
-        <Link href="/preferences" className="shrink-0 bg-accent px-5 py-3 text-center text-sm font-bold hover:bg-foreground hover:text-white">{preferences ? "Edit preferences" : "Set preferences"} ↗</Link>
-      </div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted" aria-live="polite">{visible.length} sample profiles{preferences ? ` · ${excluded} with dealbreakers` : ""}</p>
-        {preferences && <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={showConflicts} onChange={(e) => setShowConflicts(e.target.checked)} className="h-4 w-4 accent-foreground" /> Show profiles with dealbreakers</label>}
-      </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        {visible.map(({ roommate, match }) => (
-          <article key={roommate.id} className="min-w-0 border border-border bg-white p-5 sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center bg-background text-2xl font-black">{roommate.name.split(" ").map((part) => part[0]).join("")}</div>
-              <span className={`px-3 py-2 text-sm font-bold ${match?.score != null ? "bg-accent" : "bg-background text-muted"}`}>{match ? match.score === null ? "Dealbreaker" : `${match.score}% match` : "Not scored yet"}</span>
-            </div>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-muted">Sample student</p>
-            <h2 className="mt-2 text-3xl font-black tracking-tight">{roommate.name}</h2>
-            <p className="mt-2 text-sm text-muted">{roommate.university} · {roommate.department}</p>
-            <div className="my-5 flex flex-wrap gap-2 text-sm">
-              <span className="border border-border px-3 py-2">{roommate.location}, Istanbul</span>
-              <span className="border border-border px-3 py-2">{formatPrice(roommate.budget)} / month</span>
-            </div>
-            <p className="leading-relaxed text-muted">{roommate.bio}</p>
-            {match && <div className="mt-6 border-t border-border pt-5">
-              <h3 className="mb-3 font-bold">{match.score === null ? "Why this match is excluded" : "Compatibility breakdown"}</h3>
-              {match.score === null ? <ul className="space-y-2 text-sm text-red-700">{match.conflicts.map((conflict) => <li key={conflict}>{conflict}</li>)}</ul> : <div className="space-y-3">{match.breakdown.map((item) => <div key={item.key}><div className="mb-1 flex justify-between gap-2 text-xs"><span>{item.label}</span><span>{item.points} / {item.weight} points</span></div><progress aria-label={item.label} value={item.points} max={item.weight} className="block h-2 w-full accent-foreground" /></div>)}</div>}
-            </div>}
-            <Link href={`/roommates/${roommate.id}`} className="mt-6 block border border-foreground px-5 py-3 text-center text-sm font-bold transition-colors hover:bg-accent">
-              View profile & compare ↗
-            </Link>
-          </article>
-        ))}
-      </div>
-      {visible.length === 0 && <div className="border border-border bg-white px-6 py-14 text-center"><h2 className="text-3xl font-black">No compatible sample profiles.</h2><p className="mt-3 text-muted">You can review excluded profiles without changing your boundaries.</p><button type="button" onClick={() => setShowConflicts(true)} className="mt-5 bg-accent px-5 py-3 font-bold">Show excluded profiles</button></div>}
-      <p className="mt-8 text-xs leading-relaxed text-muted">Demo only — all profiles are fictional. Scores are lifestyle similarity estimates, not guarantees. Budget and location are displayed but do not affect the score. No data is sent to a server.</p>
-    </section>
-  );
+const field="min-h-12 w-full rounded-2xl border border-[#D5D8CB] bg-white px-4 py-3 text-sm text-[#202820] focus-visible:outline-2 focus-visible:outline-[#527118]";
+const pill="rooma-motion-press inline-flex min-h-11 items-center justify-center rounded-full px-5 py-3 text-sm font-bold";
+export default function RoommateExplorer(){return <RegionGate><Explorer/></RegionGate>;}
+function Explorer(){
+ const {locale,t,arrow,dir}=useLanguage();const c=discoveryCopy(locale);const a=accountCopy[locale];
+ const preferences=useSavedPreferences();const [query,setQuery]=useState("");const [budget,setBudget]=useState("");const [sort,setSort]=useState("match");const [showConflicts,setShowConflicts]=useState(false);
+ const validBudget=budget.trim()===""||(Number.isFinite(Number(budget))&&Number(budget)>=0);
+ const profiles=roommates.map(roommate=>({roommate,match:preferences?calculateMatch(preferences,roommate.preferences):null}));
+ const visible=profiles.filter(({roommate:r,match})=>validBudget&&(showConflicts||!match||match.score!==null)&&(!budget.trim()||r.budget<=Number(budget))&&foldCity(`${r.name} ${r.university} ${localizeDepartment(locale, r)} ${r.location}`).includes(foldCity(query))).sort((x,y)=>sort==="cheap"?x.roommate.budget-y.roommate.budget:sort==="expensive"?y.roommate.budget-x.roommate.budget:(y.match?.score??-1)-(x.match?.score??-1));
+ const grid=useMotionList(visible.map(p=>p.roommate.id).join(","),locale);
+ return <section dir={dir} className="mx-auto max-w-[1440px] bg-[#FAF7F2] px-4 py-8 text-[#202820] sm:px-8 lg:px-12 lg:py-14"><header className="rounded-[30px] bg-[#202820] p-6 text-[#FAF7F2] sm:p-10"><p className="text-xs font-bold tracking-widest text-[#D4F65A]">ROOMA / {t("roommates")}</p><h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-6xl">{t("kindPeople")}</h1><p className="mt-3 max-w-2xl text-sm text-[#D9E0D5]">{a.prefsIntro}</p><div className="mt-5 flex flex-wrap gap-3"><Link href="/preferences" className={`${pill} bg-[#D4F65A] text-[#202820]`}>{t("preferences")} {arrow}</Link><Link href="/dna" className={`${pill} border border-[#798675]`}>{t("dna")} {arrow}</Link></div></header>
+ <div className="my-5 rounded-[24px] bg-[#DCD6FA] p-5"><h2 className="font-bold">{c.compatibility}</h2><p className="mt-2 text-sm">{preferences?c.deepNote:a.none}</p><p className="mt-2 text-xs">{c.matchNote}</p></div>
+ <section className="rounded-[26px] border border-[#D5D8CB] bg-white p-5"><div className="grid gap-4 md:grid-cols-3"><label className="grid gap-2 text-sm font-semibold">{c.searchPeople}<input className={field} type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="grid gap-2 text-sm font-semibold">{a.budget} · {t("maximum")} ({sampleMarket.currency})<input className={field} type="number" min="0" step="any" value={budget} aria-invalid={!validBudget} onChange={e=>setBudget(e.target.value)}/></label><fieldset className="min-w-0"><legend className="mb-2 text-sm font-semibold">{t("sortBy")}</legend><div className="flex flex-wrap gap-2">{[{value:"match",label:c.compatibility},{value:"cheap",label:`${a.budget} ↑`},{value:"expensive",label:`${a.budget} ↓`}].map(option=><button key={option.value} type="button" aria-pressed={sort===option.value} className={`min-h-11 rounded-full border px-3 py-2 text-xs font-semibold ${sort===option.value?"border-[#527118] bg-[#D4F65A]":"border-[#D5D8CB] bg-[#FAF7F2]"}`} onClick={()=>setSort(option.value)}>{option.label}</button>)}</div></fieldset></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3">{preferences&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-[#527118]" checked={showConflicts} onChange={e=>setShowConflicts(e.target.checked)}/>{c.showConflicts}</label>}<button type="button" className={`${pill} border border-[#D5D8CB]`} onClick={()=>{setQuery("");setBudget("");setSort("match");setShowConflicts(false)}}>{t("resetFilters")}</button></div>{!validBudget&&<p role="alert" className="text-sm text-red-700">{t("invalid")}</p>}</section>
+ <p className="my-5 text-sm text-[#666E61]" aria-live="polite">{c.sampleProfile}: {visible.length} / {profiles.length}</p>
+ <div ref={grid} className="grid gap-5 md:grid-cols-2">{visible.map(({roommate:r,match})=>{const dna=createLivingDna(r.preferences, locale);return <article key={r.id} data-motion-key={String(r.id)} className="min-w-0 rounded-[28px] border border-[#D5D8CB] bg-white p-5 sm:p-7"><div className="flex flex-wrap items-center justify-between gap-3"><div className="grid size-16 shrink-0 place-items-center rounded-[20px] bg-[#DCD6FA] text-2xl font-black" aria-hidden="true">{r.name.split(" ").map(v=>v[0]).join("")}</div><div className={`rounded-2xl px-4 py-3 text-sm font-bold ${match?.score!=null?"bg-[#D4F65A]":match?"bg-[#F5DFD5]":"bg-[#FAF7F2]"}`}>{match?.score!=null?<><bdi className="text-2xl">{match.score}%</bdi><span className="block">{c.compatibility}</span></>:match?c.conflict:c.unscored}</div></div><p className="mt-4 text-xs font-bold text-[#666E61]">{c.sampleProfile}</p><h2 dir="auto" className="mt-2 text-3xl font-black">{r.name}</h2><p dir="auto" className="mt-2 text-sm text-[#666E61]">{r.university} · {localizeDepartment(locale, r)}</p><div className="my-4 flex flex-wrap gap-2 text-sm"><span className="rounded-full bg-[#CFE5F5] px-3 py-2"><bdi>{r.location}, {sampleMarket.city}</bdi></span><span className="rounded-full bg-[#FAF7F2] px-3 py-2"><bdi>{localizedPrice(locale, r.budget)}</bdi> · {a.budget}</span></div><p dir="auto" className="text-sm leading-relaxed text-[#666E61]">{localizeBio(locale, r)}</p><div className="mt-5 rounded-2xl p-4" style={{backgroundColor:dna.color,color:"#202820"}}><p className="text-xs font-bold">✳ ROOMA DNA</p><p className="mt-1 font-bold">{dna.title}</p></div>
+ {match&&<details className="mt-5 rounded-2xl border border-[#D5D8CB] p-4"><summary className="cursor-pointer font-semibold">{match.score===null?c.conflict:c.compatibility}</summary>{match.score===null?<ul className="mt-3 list-inside list-disc space-y-2 text-sm text-red-800">{match.conflicts.map(v=><li key={v} dir="auto">{localizeConflict(locale,v)}</li>)}</ul>:<div className="mt-4 space-y-3">{match.breakdown.map(item=><div key={item.key}><div className="mb-1 flex flex-wrap justify-between gap-2 text-xs"><span>{a[item.key]}</span><bdi>{item.points} / {item.weight}</bdi></div><progress className="block h-2 w-full accent-[#527118]" aria-label={a[item.key]} value={item.points} max={item.weight}/></div>)}</div>}</details>}
+ <Link href={`/roommates/${r.id}`} className={`${pill} mt-5 w-full border border-[#202820] hover:bg-[#D4F65A]`}>Match Chemistry {arrow}</Link></article>})}</div>{!visible.length&&<div className="rounded-[26px] border border-[#D5D8CB] bg-white p-8 text-center"><h2 className="text-xl font-bold">{c.noProfiles}</h2><button className={`${pill} mt-4 bg-[#D4F65A]`} type="button" onClick={()=>{setQuery("");setBudget("");setSort("match");setShowConflicts(false)}}>{t("resetFilters")}</button></div>}
+ </section>;
 }

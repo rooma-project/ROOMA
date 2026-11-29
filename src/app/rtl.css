@@ -1,0 +1,45 @@
+/* RTL overrides for the localized surfaces. Untranslated legacy screens need a separate audit. */
+html[dir="rtl"] body {
+  font-family: Tahoma, Arial, sans-serif;
+  text-align: start;
+}
+html[dir="rtl"] :is(.rn-header, .rmf-footer, .rh-home, .rh-root) {
+  font-family: Tahoma, Arial, sans-serif;
+}
+html[dir="rtl"] :is(h1,h2,h3,h4,em,.rn-eyebrow,.rv-eyebrow,.tracking-tight,.tracking-widest,.tracking-tighter) {
+  letter-spacing: normal;
+}
+html[dir="rtl"] :is(.rh-headline span,.rh-title em,.rh-cta em,.rmf-tagline em,.font-serif) {
+  font-family: Tahoma, Arial, sans-serif;
+  font-style: normal;
+  letter-spacing: normal;
+}
+html[dir="rtl"] .rn-logo,
+html[dir="rtl"] .rmf-logo { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .rmn-discover .rmn-popover { translate: 50% 0; }
+html[dir="rtl"] .rmn-header [data-directional="true"],
+html[dir="rtl"] [data-directional="true"],
+html[dir="rtl"] .rmf-region svg:last-child { scale: -1 1; }
+html[dir="rtl"] .rh-field + .rh-field { border-left: 0; border-right: 1px solid var(--rv-border, #d5d8cb); }
+html[dir="rtl"] .rh-photoLabel { right: auto; left: 16px; }
+html[dir="rtl"] .rh-float { left: auto; right: 0; transform: rotate(3deg); }
+html[dir="rtl"] .rh-tag { left: auto; right: 12px; }
+html[dir="rtl"] .rh-selectLabel { padding-left: 0; padding-right: 10px; }
+html[dir="rtl"] .rh-selectTrigger { text-align: start; }
+html[dir="rtl"] .rh-selectMenu { left: auto; right: 0; }
+html[dir="rtl"] .rh-select + .rh-select .rh-selectMenu { right: auto; left: 0; }
+html[dir="rtl"] .rh-inView .rh-scoreTrack i { transform-origin: right; }
+html[dir="rtl"] .rv-heart { right: auto; left: 14px; }
+html[dir="rtl"] .rs-panel .rs-range::-webkit-slider-runnable-track { background:linear-gradient(to left,#527118 0%,#527118 var(--rs-fill),#e2e5db var(--rs-fill),#e2e5db 100%); }
+/* Map geometry and numeric entry must not be mirrored. */
+html[dir="rtl"] .leaflet-container { direction: ltr; }
+html[dir="rtl"] .leaflet-popup-content { direction: rtl; text-align: start; }
+html[dir="rtl"] input:is([type="number"],[type="email"],[type="tel"],[type="url"]) { direction:ltr; text-align:start; }
+@media(max-width: 650px) {
+  html[dir="rtl"] .rh-field + .rh-field { border-right:0; border-top:1px solid var(--rv-border, #d5d8cb); }
+  html[dir="rtl"] .rh-selectMenu, html[dir="rtl"] .rh-select + .rh-select .rh-selectMenu { left:auto; right:0; }
+}
+
+html[dir="rtl"] .rh-heroArt { padding:0 12px 34px 0; }
+html[dir="rtl"] .rh-roomPrice strong, html[dir="rtl"] .rh-total strong { direction:ltr; unicode-bidi:isolate; }
+html[dir="rtl"] .rh-headline { line-height:1.2; overflow-wrap:anywhere; }

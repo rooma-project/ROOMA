@@ -1,0 +1,19 @@
+/* ROOMA motion tokens. No blanket transitions on layout or map elements. */
+:root {
+  --rooma-motion-quick: 140ms;
+  --rooma-motion-enter: 240ms;
+  --rooma-motion-ease: cubic-bezier(.2,.8,.2,1);
+}
+.rooma-motion-press { transition: background-color var(--rooma-motion-quick), border-color var(--rooma-motion-quick), color var(--rooma-motion-quick), scale var(--rooma-motion-quick) var(--rooma-motion-ease); }
+.rooma-motion-press:active:not(:disabled) { scale: .975; }
+.rooma-motion-press[aria-pressed=true] > svg { animation: rooma-selection-pop 280ms var(--rooma-motion-ease); }
+@keyframes rooma-selection-pop { 0% { scale:.85; } 55% { scale:1.13; } 100% { scale:1; } }
+.rooma-motion-toast { animation: rooma-toast-in var(--rooma-motion-enter) var(--rooma-motion-ease) both; }
+@keyframes rooma-toast-in { from { opacity:0; transform:translateY(9px) scale(.98); } to { opacity:1; transform:none; } }
+.rmn-popover:not([hidden]), .rn-mobile:not([hidden]) { animation-duration: var(--rooma-motion-enter); animation-timing-function: var(--rooma-motion-ease); }
+.rooma-dock-icon { transition-timing-function: var(--rooma-motion-ease); }
+.rooma-filter-sheet[open] { animation-duration: var(--rooma-motion-enter); animation-timing-function: var(--rooma-motion-ease); }
+@media (prefers-reduced-motion: reduce) {
+  .rooma-motion-press, .rooma-motion-press:active:not(:disabled) { transition:none!important; scale:1!important; }
+  .rooma-motion-press[aria-pressed=true] > svg, .rooma-motion-toast, .rmn-popover:not([hidden]), .rn-mobile:not([hidden]), .rooma-filter-sheet[open] { animation:none!important; }
+}

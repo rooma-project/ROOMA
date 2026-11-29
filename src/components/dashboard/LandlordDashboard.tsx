@@ -1,192 +1,29 @@
 "use client";
-
-import { useState } from "react";
+import { localizeRoomTitle, localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
+import {useState} from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { rooms } from "@/data/rooms";
-import { formatPrice } from "@/lib/formatPrice";
-import { toast } from "@/lib/toast";
-
-export default function LandlordDashboard() {
-  const [listings, setListings] = useState([...rooms]);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [message, setMessage] = useState("");
-
-  const totalRent = listings.reduce(
-    (total, room) => total + room.price,
-    0
-  );
-
-  function deleteListing(id: number) {
-    setListings((previous) =>
-      previous.filter((room) => room.id !== id)
-    );
-    setDeleteId(null);
-    setMessage("Listing removed from the demo dashboard.");
-    toast.success("Listing removed", "Removed from the demo dashboard.");
-  }
-
-  return (
-    <section className="mx-auto max-w-[1440px] px-6 py-16 md:px-12 md:py-24">
-      {/* Dashboard header */}
-      <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-muted">
-        ROOMA / Landlord Dashboard
-      </p>
-
-      <div className="mb-12 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
-        <div>
-          <h1 className="text-5xl font-black leading-[1.12] tracking-tighter sm:text-6xl lg:text-7xl">
-            Manage your space.
-          </h1>
-          <p className="mt-6 max-w-xl text-lg text-muted">
-            Create and manage your student accommodation listings in one place.
-          </p>
-        </div>
-        <Link
-          href="/rooms/create"
-          className="shrink-0 bg-accent px-6 py-4 font-bold transition-colors hover:bg-foreground hover:text-white"
-        >
-          + Create listing
-        </Link>
-      </div>
-
-      {/* Statistics */}
-      <div className="mb-12 grid gap-5 sm:grid-cols-2">
-        <article className="border border-border bg-white p-8">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-muted">
-            Total listings
-          </p>
-          <p className="text-5xl font-black tracking-tight">{listings.length}</p>
-          <p className="mt-3 text-sm text-muted">Listings in your demo dashboard</p>
-        </article>
-        <article className="border border-border bg-accent p-8">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-widest">
-            Total listed rent
-          </p>
-          <p className="text-5xl font-black tracking-tight">
-            {formatPrice(totalRent)}
-          </p>
-          <p className="mt-3 text-sm">Combined monthly asking rent</p>
-        </article>
-      </div>
-
-      {/* Listing management */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-4xl font-black tracking-tighter">Your listings.</h2>
-        <p className="text-sm text-muted">{listings.length} sample listings</p>
-      </div>
-
-      {message && (
-        <p role="status" className="mb-6 border border-border bg-white p-4 text-sm">
-          {message}
-        </p>
-      )}
-
-      <div className="space-y-4">
-        {listings.map((room) => (
-          <article key={room.id} className="border border-border bg-white p-4 sm:p-6">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
-              {/* Room image */}
-              <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-background sm:w-48">
-                <Image
-                  src={room.image}
-                  alt={room.title}
-                  fill
-                  sizes="(max-width: 640px) 100vw, 192px"
-                  className="object-cover"
-                />
-              </div>
-
-              {/* Room information */}
-              <div className="min-w-0 flex-1">
-                <span className="inline-block bg-background px-3 py-2 text-xs font-semibold">
-                  SAMPLE LISTING
-                </span>
-                <h3 className="mt-4 break-words text-2xl font-black tracking-tight">
-                  {room.title}
-                </h3>
-                <p className="mt-2 text-sm text-muted">
-                  {room.location} · {room.size} m² ·{" "}
-                  {room.furnished ? "Furnished" : "Unfurnished"}
-                </p>
-                <p className="mt-4 text-2xl font-black">
-                  {formatPrice(room.price)}
-                  <span className="ml-1 text-sm font-normal text-muted">/ month</span>
-                </p>
-              </div>
-
-              {/* Listing actions */}
-              <div className="flex flex-wrap gap-2 lg:justify-end">
-                <Link
-                  href={`/rooms/${room.id}`}
-                  className="border border-border px-4 py-3 text-sm font-semibold hover:bg-background"
-                >
-                  View ↗
-                </Link>
-                <Link
-                  href={`/rooms/${room.id}/edit`}
-                  className="border border-border px-4 py-3 text-sm font-semibold hover:bg-background"
-                >
-                  Edit
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeleteId(room.id);
-                    setMessage("");
-                  }}
-                  className="border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-
-            {/* Delete confirmation */}
-            {deleteId === room.id && (
-              <div className="mt-6 border-t border-border pt-6">
-                <p className="mb-4 font-semibold">Remove this listing?</p>
-                <p className="mb-4 text-sm text-muted">
-                  This only removes the listing from the current demo dashboard.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => deleteListing(room.id)}
-                    className="bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700"
-                  >
-                    Confirm delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteId(null)}
-                    className="border border-border px-5 py-3 text-sm font-semibold"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-          </article>
-        ))}
-
-        {listings.length === 0 && (
-          <div className="border border-border bg-white px-6 py-20 text-center">
-            <h3 className="text-3xl font-black tracking-tight">No listings yet.</h3>
-            <p className="mt-4 text-muted">Create your first room listing to get started.</p>
-            <Link
-              href="/rooms/create"
-              className="mt-6 inline-block bg-accent px-6 py-4 font-bold"
-            >
-              + Create listing
-            </Link>
-          </div>
-        )}
-      </div>
-
-      <p className="mt-10 text-center text-xs text-muted">
-        Demo dashboard — changes are not saved to a database.
-      </p>
-    </section>
-  );
+import {rooms} from "@/data/rooms";
+import {sampleMarket} from "@/lib/markets";
+import {useLanguage} from "@/lib/useLanguage";
+import {listingCopy} from "@/lib/listingCopy";
+import {toast} from "@/lib/toast";
+import ListingIcon from "@/components/ui/ListingIcon";
+const action="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#D5D8CB] px-4 py-2 text-sm font-semibold hover:border-[#527118] focus-visible:outline-2 focus-visible:outline-offset-2";
+const primary="rooma-motion-press inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#D4F65A] px-6 py-3 font-bold text-[#202820] hover:bg-[#EAF3CF] focus-visible:outline-2 focus-visible:outline-offset-2";
+export default function LandlordDashboard(){
+ const {locale,dir,t}=useLanguage(); const c=listingCopy[locale];
+ const [listings,setListings]=useState([...rooms]); const [deleteId,setDeleteId]=useState<number|null>(null); const [removed,setRemoved]=useState(false); const [query,setQuery]=useState("");
+ const total=listings.reduce((sum,r)=>sum+r.price,0);
+ const visible=listings.filter(r=>`${r.title} ${localizeRoomTitle(locale, r)} ${r.location}`.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
+ function remove(id:number){setListings(old=>old.filter(r=>r.id!==id));setDeleteId(null);setRemoved(true);toast.info(c.removed);}
+ return <section lang={locale} dir={dir} className="mx-auto max-w-[1200px] px-4 py-8 text-[#202820] sm:px-8 sm:py-14">
+ <header className="mb-6 flex flex-wrap items-end justify-between gap-5 rounded-[30px] bg-[#202820] p-6 text-[#FAF7F2] sm:p-10"><div className="min-w-0"><p className="text-xs font-bold text-[#D4F65A]">ROOMA / {t('demo')}</p><h1 className="mt-4 break-words text-4xl font-black tracking-tight sm:text-6xl">{t('dashboard')}</h1><p className="mt-3 max-w-xl text-sm text-[#D9E0D5]">{c.dashboardIntro}</p></div><Link className={primary} href="/rooms/create"><ListingIcon name="plus"/>{t('listRoom')}</Link></header>
+ <div className="mb-6 grid gap-4 sm:grid-cols-2"><article className="rounded-[26px] bg-[#DCD6FA] p-6"><ListingIcon name="home" size={28}/><h2 className="mt-4 text-sm font-semibold">{t('sampleListings')}</h2><p className="mt-2 text-4xl font-black tabular-nums">{listings.length}</p><p className="mt-2 text-sm" dir="auto">{sampleMarket.city}, {sampleMarket.country}</p></article><article className="rounded-[26px] bg-[#D4F65A] p-6"><ListingIcon name="wallet" size={28}/><h2 className="mt-4 text-sm font-semibold">{c.totalRent}</h2><p className="mt-2 break-words text-4xl font-black"><bdi>{localizedPrice(locale, total)}</bdi></p><p className="mt-2 text-sm">{c.rentNote}</p></article></div>
+ <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">{t('listings')} <bdi className="text-base text-[#666E61]">{visible.length}/{listings.length}</bdi></h2><label className="flex min-h-12 items-center gap-2 rounded-full border border-[#D5D8CB] bg-white px-4"><ListingIcon name="search"/><input aria-label={t('search')} placeholder={t('search')} value={query} onChange={e=>{setQuery(e.target.value);setDeleteId(null)}} className="min-w-0 bg-transparent text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#527118]"/></label></div>
+ {removed&&<p role="status" className="mb-4 rounded-2xl bg-[#EAF3CF] p-4 text-sm">{c.removed}</p>}
+ <div className="space-y-4">{visible.map(room=><article key={room.id} className="rounded-[26px] border border-[#D5D8CB] bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-col gap-4 sm:flex-row sm:items-center"><div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[18px] bg-[#FAF7F2] sm:w-44"><Image src={room.image} alt={localizeRoomTitle(locale, room)} fill sizes="(max-width: 640px) 100vw, 176px" className="object-cover"/></div><div className="min-w-0 flex-1"><span className="inline-block rounded-full bg-[#EAF3CF] px-3 py-1 text-xs font-bold">{t('sampleListing')}</span><h3 dir="auto" className="mt-2 break-words text-xl font-bold">{localizeRoomTitle(locale, room)}</h3><p className="mt-2 flex flex-wrap items-center gap-1 text-sm text-[#666E61]"><ListingIcon name="pin" size={16}/><bdi>{room.location}</bdi> · <bdi>{localizedNumber(locale, room.size)} m²</bdi> · {t(room.furnished?'furnished':'unfurnished')}</p><p className="mt-3 text-xl font-black"><bdi>{localizedPrice(locale, room.price)}</bdi> <span className="text-xs font-normal text-[#666E61]">{t('monthRent')}</span></p></div><div className="flex flex-wrap gap-2 lg:max-w-[250px] lg:justify-end"><Link href={`/rooms/${room.id}`} className={action}><ListingIcon name="view" size={17}/>{c.view}</Link><Link href={`/rooms/${room.id}/edit`} className={action}><ListingIcon name="edit" size={17}/>{c.edit}</Link><button type="button" aria-expanded={deleteId===room.id} onClick={()=>{setDeleteId(room.id);setRemoved(false)}} className={`${action} text-red-700`}><ListingIcon name="trash" size={17}/>{c.remove}</button></div></div>
+ {deleteId===room.id&&<div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4"><p className="font-semibold">{c.confirm}</p><div className="mt-3 flex flex-wrap gap-2"><button className={`${action} bg-red-700 text-white`} onClick={()=>remove(room.id)}>{c.remove}</button><button className={action} onClick={()=>setDeleteId(null)}>{c.cancel}</button></div></div>}</article>)}</div>
+ {!visible.length&&<div className="rounded-[26px] border border-[#D5D8CB] bg-white p-8 text-center"><p className="text-lg font-bold">{listings.length? t('noRoomMatch'):c.empty}</p>{listings.length?<button className={`${action} mt-4`} onClick={()=>setQuery('')}>{t('clearFilters')}</button>:<Link href="/rooms/create" className={`${primary} mt-4`}>{t('listRoom')}</Link>}</div>}
+ <p className="mt-5 flex items-start gap-2 text-sm text-[#666E61]"><ListingIcon name="info" size={18}/>{c.demoNote}</p></section>
 }
