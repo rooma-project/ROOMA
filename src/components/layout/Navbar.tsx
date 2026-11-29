@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase/client";
 import ThemePicker from "@/components/ui/ThemePicker";
 import { useLanguage } from "@/lib/useLanguage";
 import type { MessageKey } from "@/messages/en";
@@ -59,6 +60,31 @@ type Panel = "discover" | "saved" | "account" | "mobile";
 export default function Navbar() {
   const { locale, t } = useLanguage();
   const pathname = usePathname() ?? "";
+  const router = useRouter();
+const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+
+useEffect(() => {
+  const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    (_event, session) => {
+      setIsLoggedIn(!!session);
+    }
+  );
+
+  return () => subscription.unsubscribe();
+}, []);
+
+async function handleLogout() {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    alert("Çıkış yapılamadı: " + error.message);
+    return;
+  }
+
+  close();
+  router.replace("/");
+  router.refresh();
+}
   const id = useId();
   const header = useRef<HTMLElement>(null);
   const triggers = useRef<Partial<Record<Panel, HTMLButtonElement | null>>>({});
@@ -91,8 +117,38 @@ export default function Navbar() {
     </Link>;
   }
   function authLinks() {
-    return <div className="rn-mobileAccount"><Link href="/login" className="rn-signin" onClick={close}>{t("signin")}</Link><Link href="/register" className="rn-join" onClick={close}>{t("join")} <NavIcon name="arrow"/></Link></div>;
-  }
+  if (isLoggedIn === null) return null;
+
+  return (
+    <div className="rn-mobileAccount">
+      {isLoggedIn ? (
+        <>
+          <Link href="/profile" className="rn-signin" onClick={close}>
+            {t("profile")}
+          </Link>
+
+          <button
+            type="button"
+            className="rn-join"
+            onClick={handleLogout}
+          >
+            {locale === "tr" ? "Çıkış Yap" : "Sign Out"}
+          </button>
+        </>
+      ) : (
+        <>
+          <Link href="/login" className="rn-signin" onClick={close}>
+            {t("signin")}
+          </Link>
+
+          <Link href="/register" className="rn-join" onClick={close}>
+            {t("join")} <NavIcon name="arrow" />
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}
   // A null relatedTarget can occur when a label or other non-focusable
   // element is pressed inside the menu. Outside pointerdown handles dismissal.
   function dropdown(name: Exclude<Panel, "mobile">, label: MessageKey, items: NavItem[], icon?: Icon) {

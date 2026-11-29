@@ -65,15 +65,14 @@ export default function ProfileForm() {
 
         const currentUserId = authData.user.id;
 
-        const { data: profile, error: profileError } =
-          await supabase
-            .from("profiles")
-            .select(
-              "full_name, university, study_field, " +
-              "monthly_budget, preferred_currency, bio"
-            )
-            .eq("id", currentUserId)
-            .single();
+        
+const { data: profile, error: profileError } =
+  await supabase
+    .from("profiles")
+    .select("full_name, university, study_field, monthly_budget, preferred_currency, bio")
+    .eq("id", currentUserId)
+    .single();
+
 
         if (profileError) {
           throw profileError;
