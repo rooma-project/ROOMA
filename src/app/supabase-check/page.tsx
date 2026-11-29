@@ -5,36 +5,51 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 
 export default function SupabaseCheckPage() {
-  const [result, setResult] = useState(
-    "Bağlantı kontrol ediliyor..."
-  );
+  const [status, setStatus] = useState("Kontrol ediliyor...");
+  const [email, setEmail] = useState("");
+  const [profileName, setProfileName] = useState("");
 
   useEffect(() => {
-    async function checkConnection() {
-      const { count, error } = await supabase
-        .from("rooms")
-        .select("*", {
-          count: "exact",
-          head: true,
-        });
+    async function check() {
+      const { data, error } = await supabase.auth.getUser();
 
-      if (error) {
-        setResult("Bağlantı hatası: " + error.message);
+      if (error || !data.user) {
+        setStatus("Aktif kullanıcı oturumu bulunamadı.");
         return;
       }
 
-      setResult(
-        `Supabase bağlantısı başarılı. Oda sayısı: ${count ?? 0}`
-      );
+      setEmail(data.user.email ?? "");
+
+      const { data: profile, error: profileError } =
+        await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", data.user.id)
+          .single();
+
+      if (profileError) {
+        setStatus("Profil okunamadı: " + profileError.message);
+        return;
+      }
+
+      setProfileName(profile?.full_name ?? "");
+      setStatus("Supabase oturumu ve profil bağlantısı başarılı!");
     }
 
-    checkConnection();
+    check();
   }, []);
 
   return (
-    <main style={{ padding: "40px" }}>
-      <h1>ROOMA — Supabase Bağlantı Testi</h1>
-      <p>{result}</p>
+    <main style={{ padding: 40 }}>
+      <h1>ROOMA — Kullanıcı Oturum Testi</h1>
+      <p>{status}</p>
+
+      {email && (
+        <div>
+          <p><strong>E-posta:</strong> {email}</p>
+          <p><strong>Ad Soyad:</strong> {profileName || "Belirtilmemiş"}</p>
+        </div>
+      )}
     </main>
   );
 }

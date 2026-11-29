@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { supabase } from "@/lib/supabase/client";
 import AuthScene from "@/components/ui/AuthScene";
 import { useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/useLanguage";
@@ -22,7 +23,7 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" data-directional={name === "arrow" ? "true" : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]}/></svg>;
 }
 const inputClass = "min-h-12 w-full min-w-0 bg-transparent py-3 text-base text-[#202820] placeholder:text-[#666E61] focus:outline-none";
-const fieldClass = "flex items-center gap-3 rounded-2xl border border-[#D5D8CB] bg-[#FAF7F2] px-4 text-[#666E61] focus-within:border-[#527118] focus-within:ring-2 focus-within:ring-[#527118]/30";
+const fieldClass = "flex items-center gap-3 rounded-[10px] border border-[#D5D8CB] bg-[#FAF7F2] px-4 text-[#666E61] focus-within:border-[#527118] focus-within:ring-2 focus-within:ring-[#527118]/30";
 export default function RegisterExperience() {
   const { locale, dir, t } = useLanguage();
   const [title, intro, nameLabel, confirmLabel, hint, mismatch, tryDemo, notice, already, demo] = registerCopy[locale];
@@ -34,42 +35,68 @@ export default function RegisterExperience() {
   const [visible, setVisible] = useState(false);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
   const [checked, setChecked] = useState(false);
   const confirmRef = useRef<HTMLInputElement>(null);
   const mismatchShown = checked && password !== confirm;
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
+    setAuthError("");
+    setAuthNotice("");
+    setSubmitted(false);
     if (password !== confirm) {
       setChecked(true);
       confirmRef.current?.focus();
       return;
     }
-    // UI demonstration only: no network request, persistence, or authentication.
-    setName(""); setEmail(""); setPassword(""); setConfirm("");
-    setVisible(false); setConfirmVisible(false); setChecked(false); setSubmitted(true);
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { full_name: name.trim() },
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
+      });
+      if (error) throw error;
+      setPassword(""); setConfirm("");
+      setVisible(false); setConfirmVisible(false); setChecked(false);
+      setSubmitted(true);
+      setAuthNotice(data.session
+        ? "Hesabın oluşturuldu. Giriş yapmış durumdasın."
+        : "Kayıt isteği alındı. E-posta doğrulaması açıksa gelen kutunu kontrol et; ardından giriş yap.");
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Kayıt sırasında bir hata oluştu.");
+    } finally {
+      setBusy(false);
+    }
   }
   return <main id="main-content" lang={locale} dir={dir} className="bg-[#FAF7F2] text-[#202820]">
-    <div data-submitted={submitted} className="rooma-auth-layout mx-auto grid max-w-[1160px] items-stretch gap-5 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[.95fr_1fr] lg:gap-7 lg:py-16">
-      <section className="rooma-auth-art relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-[32px] bg-[#E6D9C5] p-6 text-[#302824] sm:p-10">
+    <div data-submitted={submitted} className="rooma-auth-layout mx-auto grid max-w-[1160px] items-stretch gap-5 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[.95fr_1fr] lg:gap-7 lg:py-10">
+      <section className="rooma-auth-art relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-[16px] bg-[#E7DED0] p-6 text-[#302824] sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/" aria-label={t("home")} dir="ltr" className="text-3xl font-black tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4">rooma<span className="text-[#527118]">.</span></Link>
-          <span className="rounded-full border border-[#BBA28C] bg-white/40 px-3 py-2 text-xs font-semibold">{t("studentLiving")}</span>
+          <span className="rounded-[10px] border border-[#BBA28C] bg-white/40 px-3 py-2 text-xs font-semibold">{t("studentLiving")}</span>
         </div>
         <AuthScene kind="register" />
         <div>
-          <p className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{t("tagline1")}<br/><span className="font-serif font-normal italic text-[#77513F]">{t("tagline2")}</span></p>
+          <p className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-3xl">{t("tagline1")}<br/><span className="font-medium text-[#77513F]">{t("tagline2")}</span></p>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-[#58483F] sm:text-base">{t("footerDescription")}</p>
           <div className="mt-6 flex flex-wrap gap-2">
-            {([['/rooms','rooms'],['/roommates','roommates'],['/dna','dna']] as const).map(([href,key])=><Link key={href} href={href} className="rooma-motion-press inline-flex min-h-11 items-center gap-2 rounded-full border border-[#BBA28C] bg-white/50 px-4 py-2 text-sm font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2">{t(key)}<Icon name="arrow" size={15}/></Link>)}
+            {([['/rooms','rooms'],['/roommates','roommates'],['/dna','dna']] as const).map(([href,key])=><Link key={href} href={href} className="rooma-motion-press inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[#BBA28C] bg-white/50 px-4 py-2 text-sm font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2">{t(key)}<Icon name="arrow" size={15}/></Link>)}
           </div>
         </div>
       </section>
-      <section className="rooma-auth-form flex min-w-0 flex-col justify-center rounded-[32px] border border-[#D5D8CB] bg-white p-6 shadow-sm sm:p-10">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D4F65A]"><Icon name="user" size={25}/></div>
+      <section className="rooma-auth-form flex min-w-0 flex-col justify-center rounded-[16px] border border-[#D5D8CB] bg-white p-6  sm:p-7">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-[10px] bg-[#D4F65A]"><Icon name="user" size={25}/></div>
         <h1 className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#666E61] sm:text-base">{intro}</p>
-        <div id="register-demo-note" className="mt-5 flex items-start gap-3 rounded-2xl border border-[#D5D8CB] bg-[#FAF7F2] p-4 text-sm leading-relaxed"><Icon name="info"/><p>{demo}</p></div>
+        <div id="register-demo-note" className="mt-5 flex items-start gap-3 rounded-[10px] border border-[#D5D8CB] bg-[#FAF7F2] p-4 text-sm leading-relaxed"><Icon name="info"/><p>Gerçek hesap oluşturulacaktır. E-posta doğrulaması istenebilir.</p></div>
         <form onSubmit={submit} aria-describedby="register-demo-note" autoComplete="off" className="mt-6 grid gap-4">
           <div className="grid gap-2">
             <label htmlFor="rooma-register-name" className="text-sm font-semibold">{nameLabel}</label>
@@ -89,12 +116,12 @@ export default function RegisterExperience() {
             <div className={`${fieldClass} ${mismatchShown?"border-[#B43C29]!":""}`}><Icon name="lock"/><input ref={confirmRef} id="rooma-register-confirm" type={confirmVisible?"text":"password"} dir="ltr" autoComplete="off" spellCheck={false} required minLength={8} maxLength={128} aria-invalid={mismatchShown} aria-describedby={mismatchShown?"register-mismatch":undefined} value={confirm} onChange={e=>{setConfirm(e.target.value);setSubmitted(false);}} className={inputClass}/><button type="button" onClick={()=>setConfirmVisible(v=>!v)} aria-label={`${confirmLabel}: ${confirmVisible?hideLabel:showLabel}`} aria-controls="rooma-register-confirm" className="rooma-motion-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[#EAF3CF] focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={confirmVisible?"eyeOff":"eye"}/></button></div>
             {mismatchShown && <p id="register-mismatch" role="alert" className="flex items-center gap-2 text-sm font-medium text-[#9A3525]"><Icon name="info" size={16}/>{mismatch}</p>}
           </div>
-          <button type="submit" className="rooma-motion-press flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#D4F65A] px-5 py-3 text-center font-bold hover:bg-[#E2FF86] focus-visible:outline-2 focus-visible:outline-offset-4">{tryDemo}<Icon name="arrow" size={18}/></button>
+          <button type="submit" disabled={busy} className="rooma-motion-press flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-[#D4F65A] px-5 py-3 text-center font-bold hover:bg-[#E2FF86] focus-visible:outline-2 focus-visible:outline-offset-4">{busy ? "Kaydediliyor..." : "Hesap oluştur"}<Icon name="arrow" size={18}/></button>
         </form>
-        <div role="status" aria-live="polite" aria-atomic="true">{submitted && <div className="mt-4 flex items-start gap-2 rounded-2xl bg-[#EAF3CF] p-4 text-sm leading-relaxed"><Icon name="check"/><p>{notice}</p></div>}</div>
+        <div role="status" aria-live="polite" aria-atomic="true">{authError && <p role="alert" className="mt-4 text-sm text-red-700">{authError}</p>}{submitted && <div className="mt-4 flex items-start gap-2 rounded-[10px] bg-[#EAF3CF] p-4 text-sm leading-relaxed"><Icon name="check"/><p>{authNotice}</p></div>}</div>
         <div className="mt-5 grid gap-3 border-t border-[#D5D8CB] pt-5 text-center">
           <p className="text-sm text-[#666E61]">{already} <Link href="/login" className="font-bold text-[#405B18] underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline-2">{t("signin")}</Link></p>
-          {submitted && <Link href="/rooms" className="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#D5D8CB] px-4 py-2 text-sm font-semibold hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2">{t("rooms")}<Icon name="arrow" size={16}/></Link>}
+          {submitted && <Link href="/rooms" className="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[#D5D8CB] px-4 py-2 text-sm font-semibold hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2">{t("rooms")}<Icon name="arrow" size={16}/></Link>}
         </div>
       </section>
     </div>
