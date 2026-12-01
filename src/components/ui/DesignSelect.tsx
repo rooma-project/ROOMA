@@ -9,12 +9,12 @@ type Props = {
   value: string;
   options: readonly DesignOption[];
   onChange: (value: string) => void;
-  icon: "location" | "wallet";
+  icon: "location" | "wallet" | "clock";
 };
 
 function FieldIcon({ icon }: { icon: Props["icon"] }) {
   return <svg className="rh-selectIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {icon === "location" ? <><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></> : <><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M16 14h2"/></>}
+    {icon === "clock" ? <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></> : icon === "location" ? <><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></> : <><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M16 14h2"/></>}
   </svg>;
 }
 
@@ -93,7 +93,8 @@ export default function DesignSelect({ label, value, options, onChange, icon }: 
     }
   }
 
-  return <div className="rh-field rh-select" ref={root} data-open={open}>
+  return <div className="rh-field rh-select rooma-design-select" ref={root} data-open={open}>
+    <style>{selectStyles}</style>
     <span id={`${id}-label`} className="rh-selectLabel">{label}</span>
     <button ref={trigger} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={`${id}-list`} aria-labelledby={`${id}-label ${id}-value`} aria-activedescendant={open ? `${id}-option-${active}` : undefined} className="rh-selectTrigger" onClick={() => open ? setOpen(false) : show()} onKeyDown={keyDown} onBlur={() => setOpen(false)}>
       <FieldIcon icon={icon}/><span id={`${id}-value`} className="rh-selectValue">{current?.label ?? "Select"}</span>
@@ -107,3 +108,29 @@ export default function DesignSelect({ label, value, options, onChange, icon }: 
     </div>
   </div>;
 }
+
+// Base styles travel with the component, rather than relying on a page wrapper.
+const selectStyles = `
+html .rh-select.rooma-design-select{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;width:100%;padding:0;align-self:end;align-content:end;box-sizing:border-box;}
+html .rh-select.rooma-design-select[data-open=true]{z-index:40;}
+html .rooma-design-select .rh-selectLabel{display:block;min-width:0;padding:0;margin:0;color:var(--rooma-ink);font-size:.875rem;font-weight:600;line-height:1.4;letter-spacing:normal;overflow-wrap:anywhere;}
+html .rooma-design-select .rh-selectTrigger{box-sizing:border-box;display:grid;grid-template-columns:20px minmax(0,1fr) 16px;align-items:center;gap:10px;width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid var(--rooma-control);border-radius:10px;background:var(--rooma-canvas);color:var(--rooma-ink);text-align:start;font:inherit;font-size:.95rem;font-weight:550;line-height:1.35;cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease;}
+html .rooma-design-select .rh-selectValue{display:block;min-width:0;overflow-wrap:anywhere;white-space:normal;line-height:1.35;}
+html .rooma-design-select :is(.rh-selectIcon,.rh-selectChevron){display:block;flex:none;margin:0;max-width:100%;color:var(--rooma-muted);}
+html .rooma-design-select .rh-selectChevron{transition:transform 150ms ease;}
+html .rooma-design-select[data-open=true] .rh-selectChevron{transform:rotate(180deg);}
+html .rooma-design-select[data-open=true] .rh-selectTrigger{border-color:var(--rooma-focus);background:var(--rooma-surface);}
+html .rooma-design-select .rh-selectTrigger:focus-visible{outline:2px solid var(--rooma-focus);outline-offset:3px;}
+html .rooma-design-select .rh-selectMenu{box-sizing:border-box;position:absolute;inset-inline:0;inset-block-start:calc(100% + 6px);inset-block-end:auto;width:100%;min-width:0;max-width:100%;max-height:min(280px,45dvh);z-index:41;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:5px;border:1px solid var(--rooma-line);border-radius:12px;background:var(--rooma-surface);color:var(--rooma-ink);box-shadow:0 8px 24px #0002;scrollbar-width:thin;}
+html .rooma-design-select .rh-selectMenu[hidden]{display:none!important;}
+html .rooma-design-select .rh-selectOption{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:8px;min-height:44px;padding:9px 10px;border-radius:7px;cursor:pointer;touch-action:pan-y;color:var(--rooma-ink);}
+html .rooma-design-select .rh-selectOption:is([data-active=true],[aria-selected=true]){background:var(--rooma-soft);}
+html .rooma-design-select .rh-selectOption[data-active=true]{outline:1px solid var(--rooma-focus);outline-offset:-1px;}
+html .rooma-design-select .rh-optionCopy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;}
+html .rooma-design-select .rh-optionCopy strong{font-size:.875rem;font-weight:550;line-height:1.4;}
+html .rooma-design-select .rh-optionCopy small{font-size:.75rem;line-height:1.4;color:var(--rooma-muted);}
+html .rooma-design-select .rh-optionCheck{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:5px;background:transparent!important;color:var(--rooma-link)!important;}
+@media(hover:hover) and (pointer:fine){html .rooma-design-select .rh-selectTrigger:hover{background:var(--rooma-raised);}}
+@media(prefers-reduced-motion:reduce){html .rooma-design-select :is(.rh-selectTrigger,.rh-selectChevron){transition:none;}}
+@media(forced-colors:active){html .rooma-design-select .rh-selectOption[data-active=true]{outline:2px solid Highlight;}html .rooma-design-select .rh-selectOption[aria-selected=true] .rh-optionCheck{border:1px solid Highlight;}}
+`;

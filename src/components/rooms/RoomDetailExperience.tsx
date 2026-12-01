@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { Room } from "@/data/rooms";
 import RoomCard from "@/components/rooms/RoomCard";
 import RoomMedia from "@/components/rooms/RoomMedia";
+import {RoomReviews,ReportPanel,VerificationPanel} from "@/components/ui/TrustPanels";
+import RentalPanel from "@/components/rooms/RentalPanel";
 import BudgetSimulator from "@/components/rooms/BudgetSimulator";
 import FavoriteButton from "@/components/rooms/FavoriteButton";
 import CompareButton from "@/components/rooms/CompareButton";
@@ -91,6 +93,8 @@ export default function RoomDetailExperience({ room, allRooms }: { room: Room; a
               <Link href="/map" className="r21-map-link"><RoomaIcon name="map" size={18}/>{t("map")}</Link>
               <p className="r21-label">{t("sampleListings")} · {t("yourRegion")}</p>
             </section>
+            <RentalPanel key={room.id} room={room}/>
+            <section className="r21-section grid gap-4"><RoomReviews key={room.id} id={room.id}/><VerificationPanel kinds={["listing","stay"]}/><ReportPanel key={room.id} target={`/rooms/${room.id}`}/></section>
             <section className="r21-section">
               <BudgetSimulator key={room.id} rent={room.price} deposit={room.deposit} estimatedUtilities={room.utilities}/>
             </section>

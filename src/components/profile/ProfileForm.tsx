@@ -9,6 +9,7 @@ import { accountCopy } from "@/lib/accountCopy";
 import { registerCopy } from "@/lib/registerCopy";
 import { useLanguage } from "@/lib/useLanguage";
 import { toast } from "@/lib/toast";
+import LogoutButton from "@/components/ui/LogoutButton";
 
 const currencies = ["TRY", "EUR", "USD", "GBP", "CAD", "AUD", "CHF", "NOK", "SEK", "DKK", "PLN", "UAH", "RUB", "JPY", "KRW", "CNY", "AED", "SAR", "BRL", "INR", "NZD", "MXN", "ZAR"];
 const panel = "rf-panel min-w-0 p-5 sm:p-8";
@@ -59,6 +60,7 @@ export default function ProfileForm() {
           <p dir="auto" className="mt-5 break-words text-sm text-[color:var(--rooma-muted)]">{university}{university && studyField ? " · " : ""}{studyField}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">{shortcuts.map(item => <Link key={item.href} href={item.href} className="rooma-motion-press flex min-h-[56px] min-w-0 items-center gap-3 rounded-[14px] border border-[var(--rooma-line)] bg-[var(--rooma-surface)] p-3 hover:border-[var(--rooma-focus)] focus-visible:outline-2 focus-visible:outline-offset-3"><IconTile name={item.icon} color={item.color}/><span className="min-w-0 flex-1 break-words text-sm font-semibold">{item.title}</span><AccountIcon name="arrow" size={18}/></Link>)}</div>
+        <LogoutButton />
       </aside>
       <div className={panel}>
         <div className="mb-6 flex items-center gap-3"><IconTile name="user"/><h2 className="break-words text-2xl font-bold tracking-tight">{c.personal}</h2></div>

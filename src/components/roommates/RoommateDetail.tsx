@@ -2,6 +2,7 @@
 import { localizeDepartment, localizeBio, localizedPrice } from "@/lib/sampleContentCopy";
 
 import Link from "next/link";
+import {ReviewPanel,ReportPanel,VerificationPanel} from "@/components/ui/TrustPanels";
 import MatchChemistry from "./MatchChemistry";
 import { createLivingDna } from "@/lib/livingDna";
 import type { Roommate } from "@/data/roommates";
@@ -50,6 +51,7 @@ export default function RoommateDetail({ roommate }: { roommate: Roommate }) {
             <Link href={`/messages/roommate-${roommate.id}`} className="rooma-motion-press mt-6 block w-full rounded-[10px] bg-[var(--rooma-lime)] px-4 py-3 text-center font-semibold text-[#242424] transition-colors hover:bg-[var(--rooma-accent-hover)]"><span className="inline-flex items-center gap-2"><AccountIcon name="message"/> {t("startConversation")} {arrow}</span></Link>
           </article>
           <MatchChemistry match={match} roommate={roommate} />
+          <ReviewPanel key={`roommate-${roommate.id}`} kind="roommate" id={roommate.id}/><VerificationPanel kinds={["student","identity"]}/><ReportPanel key={roommate.id} target={`/roommates/${roommate.id}`}/>
           <Link href="/preferences" className="rooma-motion-press flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[var(--rooma-line)] bg-[var(--rooma-surface)] px-4 py-3 font-bold"><AccountIcon name="sliders"/> {t("preferences")} {arrow}</Link>
         </div>
         <div className="min-w-0 space-y-6">

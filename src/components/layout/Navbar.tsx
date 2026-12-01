@@ -7,6 +7,9 @@ import RoomaIcon from "@/components/ui/RoomaIcon";
 import ThemePicker from "@/components/ui/ThemePicker";
 import { useLanguage } from "@/lib/useLanguage";
 import { planningCopy } from "@/lib/planningCopy";
+import { trustCopy } from "@/lib/trustCopy";
+import { groupCopy } from "@/lib/groupCopy";
+import { exchangeCopy } from "@/lib/exchangeCopy";
 import type { Language } from "@/lib/i18n";
 import type { MessageKey } from "@/messages/en";
 
@@ -14,7 +17,7 @@ type Icon = "search" | "people" | "map" | "spark" | "heart" | "chat" | "compare"
 function NavIcon({ name }: { name: Icon }) {
   return <RoomaIcon name={name === "arrow" ? "external" : name === "spark" ? "search" : name}/>;
 }
-type NavItem = { href: string; label: MessageKey | "livingTools"; icon: Icon };
+type NavItem = { href: string; label: MessageKey | "livingTools" | "exchange" | "findTogether" | "safety"; icon: Icon };
 const main: NavItem[] = [
   { href: "/rooms", label: "rooms", icon: "search" },
   { href: "/roommates", label: "roommates", icon: "people" },
@@ -26,6 +29,8 @@ const discover: NavItem[] = [
   { href: "/dna", label: "dna", icon: "dna" },
   { href: "/compare", label: "compare", icon: "compare" },
   { href: "/living-tools", label: "livingTools", icon: "home" },
+  { href: "/exchange", label: "exchange", icon: "globe" },
+  { href: "/find-together", label: "findTogether", icon: "people" },
   { href: "/#how-it-works", label: "how", icon: "arrow" },
 ];
 const saved: NavItem[] = [
@@ -36,6 +41,7 @@ const account: NavItem[] = [
   { href: "/preferences", label: "preferences", icon: "settings" },
   { href: "/rooms/create", label: "listRoom", icon: "plus" },
   { href: "/dashboard", label: "dashboard", icon: "dashboard" },
+  { href: "/safety", label: "safety", icon: "settings" },
 ];
 const region: NavItem = { href: "/settings", label: "globalSettings", icon: "globe" };
 const messages: NavItem = { href: "/messages", label: "messages", icon: "chat" };
@@ -67,7 +73,7 @@ const navCopy = {
 export default function Navbar() {
   const { locale, t } = useLanguage();
   const labels = navCopy[locale];
-  const navLabel = (key: NavItem["label"]) => key === "livingTools" ? planningCopy[locale].title : key === "map" ? labels[0] : t(key);
+  const navLabel = (key: NavItem["label"]) => key === "safety" ? trustCopy(locale).safety : key === "findTogether" ? groupCopy[locale][0] : key === "exchange" ? exchangeCopy[locale][0] : key === "livingTools" ? planningCopy[locale].title : key === "map" ? labels[0] : t(key);
   const pathname = usePathname() ?? "";
   const id = useId();
   const header = useRef<HTMLElement>(null);

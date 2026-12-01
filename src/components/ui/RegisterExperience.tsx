@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AuthRolePicker, {useAuthRoleCopy, type AuthRole} from "@/components/ui/AuthRolePicker";
 import AuthScene from "@/components/ui/AuthScene";
 import { useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/useLanguage";
@@ -21,10 +22,12 @@ const paths: Record<IconName, string> = {
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" data-directional={name === "arrow" ? "true" : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]}/></svg>;
 }
-const inputClass = "min-h-12 w-full min-w-0 bg-transparent py-3 text-base text-[#202820] placeholder:text-[#666E61] focus:outline-none";
-const fieldClass = "flex items-center gap-3 rounded-[10px] border border-[#D5D8CB] bg-[#FAF7F2] px-4 text-[#666E61] focus-within:border-[#527118] focus-within:ring-2 focus-within:ring-[#527118]/30";
+const inputClass = "min-h-12 w-full min-w-0 bg-transparent py-3 text-base text-[color:var(--rooma-ink)] placeholder:text-[color:var(--rooma-muted)] focus:outline-none";
+const fieldClass = "flex items-center gap-3 rounded-[10px] border border-[var(--rooma-control)] bg-[var(--rooma-surface)] px-4 text-[color:var(--rooma-muted)] focus-within:border-[var(--rooma-focus)] focus-within:ring-1 focus-within:ring-[var(--rooma-focus)]";
 export default function RegisterExperience() {
   const { locale, dir, t } = useLanguage();
+  const [role, setRole] = useState<AuthRole>("student");
+  const [, , , landlordLabel, landlordHint] = useAuthRoleCopy();
   const [title, intro, nameLabel, confirmLabel, hint, mismatch, tryDemo, notice, already, demo] = registerCopy[locale];
   const [, , emailLabel, passwordLabel, showLabel, hideLabel] = loginCopy[locale];
   const [name, setName] = useState("");
@@ -49,28 +52,29 @@ export default function RegisterExperience() {
     setName(""); setEmail(""); setPassword(""); setConfirm("");
     setVisible(false); setConfirmVisible(false); setChecked(false); setSubmitted(true);
   }
-  return <main id="main-content" lang={locale} dir={dir} className="bg-[#FAF7F2] text-[#202820]">
+  return <main id="main-content" lang={locale} dir={dir} className="bg-[var(--rooma-canvas)] text-[color:var(--rooma-ink)]">
     <div data-submitted={submitted} className="rooma-auth-layout mx-auto grid max-w-[1160px] items-stretch gap-5 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[.95fr_1fr] lg:gap-7 lg:py-10">
       <section className="rooma-auth-art relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-[16px] bg-[#E7DED0] p-6 text-[#302824] sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/" aria-label={t("home")} dir="ltr" className="text-3xl font-black tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4">rooma<span className="text-[#527118]">.</span></Link>
-          <span className="rounded-[10px] border border-[#BBA28C] bg-white/40 px-3 py-2 text-xs font-semibold">{t("studentLiving")}</span>
+          <span className="rounded-[10px] border border-[#BBA28C] bg-white/40 px-3 py-2 text-xs font-semibold">{role === "landlord" ? landlordLabel : t("studentLiving")}</span>
         </div>
         <AuthScene kind="register" />
         <div>
-          <p className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-3xl">{t("tagline1")}<br/><span className="font-medium text-[#77513F]">{t("tagline2")}</span></p>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#58483F] sm:text-base">{t("footerDescription")}</p>
+          <p className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-3xl">{role === "landlord" ? t("listRoom") : t("tagline1")}<br/><span className="font-medium text-[#77513F]">{role === "landlord" ? t("dashboard") : t("tagline2")}</span></p>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#58483F] sm:text-base">{role === "landlord" ? landlordHint : t("footerDescription")}</p>
           <div className="mt-6 flex flex-wrap gap-2">
-            {([['/rooms','rooms'],['/roommates','roommates'],['/dna','dna']] as const).map(([href,key])=><Link key={href} href={href} className="rooma-motion-press inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[#BBA28C] bg-white/50 px-4 py-2 text-sm font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2">{t(key)}<Icon name="arrow" size={15}/></Link>)}
+            {(role === 'landlord' ? ([['/rooms/create','listRoom'],['/dashboard','dashboard']] as const) : ([['/rooms','rooms'],['/roommates','roommates'],['/dna','dna']] as const)).map(([href,key])=><Link key={href} href={href} className="rooma-motion-press inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[#BBA28C] bg-white/50 px-4 py-2 text-sm font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2">{t(key)}<Icon name="arrow" size={15}/></Link>)}
           </div>
         </div>
       </section>
-      <section className="rooma-auth-form flex min-w-0 flex-col justify-center rounded-[16px] border border-[#D5D8CB] bg-white p-6  sm:p-7">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-[10px] bg-[#D4F65A]"><Icon name="user" size={25}/></div>
+      <section className="rooma-auth-form flex min-w-0 flex-col justify-center rounded-[16px] border border-[var(--rooma-line)] bg-[var(--rooma-surface)] p-6 sm:p-7">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-[10px] bg-[var(--rooma-raised)]"><Icon name="user" size={25}/></div>
         <h1 className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#666E61] sm:text-base">{intro}</p>
-        <div id="register-demo-note" className="mt-5 flex items-start gap-3 rounded-[10px] border border-[#D5D8CB] bg-[#FAF7F2] p-4 text-sm leading-relaxed"><Icon name="info"/><p>{demo}</p></div>
+        <p className="mt-2 text-sm leading-relaxed text-[color:var(--rooma-muted)] sm:text-base">{role === "landlord" ? landlordHint : intro}</p>
+        <div id="register-demo-note" className="mt-5 flex items-start gap-3 rounded-[10px] border border-[var(--rooma-line)] bg-[var(--rooma-raised)] p-4 text-sm leading-relaxed"><Icon name="info"/><p>{demo}</p></div>
         <form onSubmit={submit} aria-describedby="register-demo-note" autoComplete="off" className="mt-6 grid gap-4">
+          <AuthRolePicker value={role} onChange={value=>{setRole(value);setSubmitted(false);}}/>
           <div className="grid gap-2">
             <label htmlFor="rooma-register-name" className="text-sm font-semibold">{nameLabel}</label>
             <div className={fieldClass}><Icon name="user"/><input id="rooma-register-name" dir="auto" type="text" autoComplete="off" required maxLength={100} pattern={".*\\S.*"} value={name} onChange={e=>{setName(e.target.value);setSubmitted(false);}} className={inputClass}/></div>
@@ -81,20 +85,20 @@ export default function RegisterExperience() {
           </div>
           <div className="grid gap-2">
             <label htmlFor="rooma-register-password" className="text-sm font-semibold">{passwordLabel}</label>
-            <div className={fieldClass}><Icon name="lock"/><input id="rooma-register-password" type={visible?"text":"password"} dir="ltr" autoComplete="off" spellCheck={false} required minLength={8} maxLength={128} aria-describedby="register-password-hint" value={password} onChange={e=>{setPassword(e.target.value);setSubmitted(false);}} className={inputClass}/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?hideLabel:showLabel} aria-controls="rooma-register-password" className="rooma-motion-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[#EAF3CF] focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={visible?"eyeOff":"eye"}/></button></div>
-            <p id="register-password-hint" className="text-xs leading-relaxed text-[#666E61]">{hint}</p>
+            <div className={fieldClass}><Icon name="lock"/><input id="rooma-register-password" type={visible?"text":"password"} dir="ltr" autoComplete="off" spellCheck={false} required minLength={8} maxLength={128} aria-describedby="register-password-hint" value={password} onChange={e=>{setPassword(e.target.value);setSubmitted(false);}} className={inputClass}/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?hideLabel:showLabel} aria-controls="rooma-register-password" className="rooma-motion-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[var(--rooma-raised)] focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={visible?"eyeOff":"eye"}/></button></div>
+            <p id="register-password-hint" className="text-xs leading-relaxed text-[color:var(--rooma-muted)]">{hint}</p>
           </div>
           <div className="grid gap-2">
             <label htmlFor="rooma-register-confirm" className="text-sm font-semibold">{confirmLabel}</label>
-            <div className={`${fieldClass} ${mismatchShown?"border-[#B43C29]!":""}`}><Icon name="lock"/><input ref={confirmRef} id="rooma-register-confirm" type={confirmVisible?"text":"password"} dir="ltr" autoComplete="off" spellCheck={false} required minLength={8} maxLength={128} aria-invalid={mismatchShown} aria-describedby={mismatchShown?"register-mismatch":undefined} value={confirm} onChange={e=>{setConfirm(e.target.value);setSubmitted(false);}} className={inputClass}/><button type="button" onClick={()=>setConfirmVisible(v=>!v)} aria-label={`${confirmLabel}: ${confirmVisible?hideLabel:showLabel}`} aria-controls="rooma-register-confirm" className="rooma-motion-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[#EAF3CF] focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={confirmVisible?"eyeOff":"eye"}/></button></div>
+            <div className={`${fieldClass} ${mismatchShown?"border-[#B43C29]!":""}`}><Icon name="lock"/><input ref={confirmRef} id="rooma-register-confirm" type={confirmVisible?"text":"password"} dir="ltr" autoComplete="off" spellCheck={false} required minLength={8} maxLength={128} aria-invalid={mismatchShown} aria-describedby={mismatchShown?"register-mismatch":undefined} value={confirm} onChange={e=>{setConfirm(e.target.value);setSubmitted(false);}} className={inputClass}/><button type="button" onClick={()=>setConfirmVisible(v=>!v)} aria-label={`${confirmLabel}: ${confirmVisible?hideLabel:showLabel}`} aria-controls="rooma-register-confirm" className="rooma-motion-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[var(--rooma-raised)] focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={confirmVisible?"eyeOff":"eye"}/></button></div>
             {mismatchShown && <p id="register-mismatch" role="alert" className="flex items-center gap-2 text-sm font-medium text-[#9A3525]"><Icon name="info" size={16}/>{mismatch}</p>}
           </div>
-          <button type="submit" className="rooma-motion-press flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-[#D4F65A] px-5 py-3 text-center font-bold hover:bg-[#E2FF86] focus-visible:outline-2 focus-visible:outline-offset-4">{tryDemo}<Icon name="arrow" size={18}/></button>
+          <button type="submit" className="rooma-motion-press flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-[var(--rooma-lime)] px-5 py-3 text-center font-bold text-[color:var(--rooma-on-accent)] hover:bg-[var(--rooma-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-4">{tryDemo}<Icon name="arrow" size={18}/></button>
         </form>
-        <div role="status" aria-live="polite" aria-atomic="true">{submitted && <div className="mt-4 flex items-start gap-2 rounded-[10px] bg-[#EAF3CF] p-4 text-sm leading-relaxed"><Icon name="check"/><p>{notice}</p></div>}</div>
-        <div className="mt-5 grid gap-3 border-t border-[#D5D8CB] pt-5 text-center">
-          <p className="text-sm text-[#666E61]">{already} <Link href="/login" className="font-bold text-[#405B18] underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline-2">{t("signin")}</Link></p>
-          {submitted && <Link href="/rooms" className="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[#D5D8CB] px-4 py-2 text-sm font-semibold hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2">{t("rooms")}<Icon name="arrow" size={16}/></Link>}
+        <div role="status" aria-live="polite" aria-atomic="true">{submitted && <div className="mt-4 flex items-start gap-2 rounded-[10px] bg-[var(--rooma-soft)] p-4 text-sm leading-relaxed"><Icon name="check"/><p>{notice}</p></div>}</div>
+        <div className="mt-5 grid gap-3 border-t border-[var(--rooma-line)] pt-5 text-center">
+          <p className="text-sm text-[color:var(--rooma-muted)]">{already} <Link href="/login" className="font-bold text-[color:var(--rooma-link)] underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline-2">{t("signin")}</Link></p>
+          {submitted && <Link href={role === "landlord" ? "/dashboard" : "/rooms"} className="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[var(--rooma-line)] px-4 py-2 text-sm font-semibold hover:bg-[var(--rooma-raised)] focus-visible:outline-2 focus-visible:outline-offset-2">{role === "landlord" ? `${t("demo")} · ${t("dashboard")}` : t("rooms")}<Icon name="arrow" size={16}/></Link>}
         </div>
       </section>
     </div>
