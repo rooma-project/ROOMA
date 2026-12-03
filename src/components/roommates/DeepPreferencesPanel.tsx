@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import Link from "next/link";
 import QuestionArt from "@/components/roommates/QuestionArt";
 import AccountIcon, { IconTile, type AccountIconName } from "@/components/ui/AccountIcon";
@@ -25,7 +25,7 @@ export default function DeepPreferencesPanel({ answers, onChange, onBack, step, 
     if (rating === undefined) delete next[key]; else next[key] = rating;
     onChange(next); setNotice(null);
   }
-  function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!last) { go(step + 1); return; }
     try {

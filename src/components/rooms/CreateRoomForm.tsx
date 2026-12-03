@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState,type ChangeEvent,type FormEvent,type ReactNode} from "react";
+import {useEffect,useRef,useState,type ChangeEvent,type SubmitEvent,type ReactNode} from "react";
 import Image from "next/image";
 import type {Room} from "@/data/rooms";
 import {useLanguage} from "@/lib/useLanguage";
@@ -31,7 +31,7 @@ export default function CreateRoomForm({initialRoom}:{initialRoom?:Room}){
  function addPhotos(e:ChangeEvent<HTMLInputElement>){const files=Array.from(e.currentTarget.files??[]);e.currentTarget.value='';if(!files.length)return;setDone(false);if(photos.length+files.length>5||files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024)){setError('photoLimit');return;} const added=files.map(f=>{const url=URL.createObjectURL(f);urls.current.add(url);return {name:f.name,url}});setPhotos(old=>[...old,...added]);setError(null);}
  function removePhoto(url:string){if(urls.current.delete(url))URL.revokeObjectURL(url);setPhotos(old=>old.filter(p=>p.url!==url));setError(null);setDone(false)}
  function go(n:number){setStep(n);setError(null);setDone(false);requestAnimationFrame(()=>heading.current?.focus());}
- function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(step<4){const problem=validateListingStep(d,step,photos.length);if(problem){setError(problem);return;}go(step+1);return;}
+ function submit(e:SubmitEvent<HTMLFormElement>){e.preventDefault();if(step<4){const problem=validateListingStep(d,step,photos.length);if(problem){setError(problem);return;}go(step+1);return;}
  for(let i=0;i<4;i++){const problem=validateListingStep(d,i,photos.length);if(problem){go(i);setError(problem);return;}}setDone(true);toast.info(c.validated);}
  const totals=listingTotals(d);const price=(amount:number)=>d.currency?formatPrice(amount,{currency:d.currency,locale}):'—';
  function text(key:keyof ListingDraft,label:string,max=120){return <Field label={label} id={`listing-${key}`}><input id={`listing-${key}`} name={key} className="rf-field" dir="auto" maxLength={max} required value={d[key]} onChange={e=>update(key,e.target.value)}/></Field>}

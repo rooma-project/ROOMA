@@ -3,7 +3,7 @@
 import Link from "next/link";
 import AuthRolePicker, {useAuthRoleCopy, type AuthRole} from "@/components/ui/AuthRolePicker";
 import AuthScene from "@/components/ui/AuthScene";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { useLanguage } from "@/lib/useLanguage";
 import { loginCopy } from "@/lib/authCopy";
 import { registerCopy } from "@/lib/registerCopy";
@@ -41,7 +41,7 @@ export default function RegisterExperience() {
   const confirmRef = useRef<HTMLInputElement>(null);
   const mismatchShown = checked && password !== confirm;
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (password !== confirm) {
       setChecked(true);

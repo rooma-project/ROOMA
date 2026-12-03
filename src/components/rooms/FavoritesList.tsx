@@ -1,5 +1,5 @@
 'use client';
-import {useState,type FormEvent} from 'react';
+import {useState,type SubmitEvent} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import RoomCard from '@/components/rooms/RoomCard';
@@ -17,7 +17,7 @@ export default function FavoritesList(){
  const [active,setActive]=useState<string|null>(null),[name,setName]=useState(''),[error,setError]=useState(false),[confirmId,setConfirmId]=useState<string|null>(null);
  const saved=[...favoriteIds].reverse().flatMap(id=>{const room=rooms.find(r=>r.id===id);return room?[room]:[]});const current=collections.find(item=>item.id===active);const filtered=current?saved.filter(r=>current.roomIds.includes(r.id)):saved;
  const count=(n:number)=>new Intl.NumberFormat(locale).format(n);
- function add(e:FormEvent<HTMLFormElement>){e.preventDefault();const id=create(name);setError(!id);if(id){setActive(id);setName('')}}
+ function add(e:SubmitEvent<HTMLFormElement>){e.preventDefault();const id=create(name);setError(!id);if(id){setActive(id);setName('')}}
  return <section dir={dir} lang={locale} className="space-y-6 text-[#202820]">
  <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--rooma-line)] pb-5"><div><h1 className="text-3xl font-semibold sm:text-4xl">{t("saved")}</h1><p className="mt-2 max-w-xl text-sm text-[color:var(--rooma-muted)]">{c.intro}</p></div><div className="flex flex-wrap gap-2"><Link className={`${pill} bg-[#D4F65A] text-[#202820]`} href="/rooms">{t("backToExplore")}<ListingIcon name="arrow"/></Link><Link className={pill} href="/compare">{t("compare")} <bdi>{count(compareIds.length)}/3</bdi></Link></div></header>
  <div className="flex flex-wrap gap-4 text-sm text-[color:var(--rooma-muted)]"><span>{t("saved")} <bdi className="font-semibold">{count(saved.length)}</bdi></span><span>{c.collections} <bdi className="font-semibold">{count(collections.length)}</bdi></span></div>

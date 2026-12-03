@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import Link from "next/link";
 import DesignSelect from "@/components/ui/DesignSelect";
 import FormStyles from "@/components/ui/FormStyles";
@@ -30,7 +30,7 @@ export default function ProfileForm() {
     { href: "/favorites", title: t("saved"), icon: "heart", color: "var(--rooma-raised)" },
     { href: "/messages", title: t("messages"), icon: "message", color: "var(--rooma-raised)" },
   ];
-  function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!fullName.trim() || !budget.trim() || !Number.isFinite(Number(budget)) || Number(budget) < 0) {
       setNotice("profileInvalid"); return;

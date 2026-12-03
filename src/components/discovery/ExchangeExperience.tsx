@@ -1,6 +1,6 @@
 "use client";
 
-import {useState, useSyncExternalStore, type FormEvent} from "react";
+import {useState, useSyncExternalStore, type SubmitEvent} from "react";
 import Link from "next/link";
 import DesignDateRange from "@/components/ui/DesignDateRange";
 import DesignSelect from "@/components/ui/DesignSelect";
@@ -37,7 +37,7 @@ export default function ExchangeExperience(){
  const number=(n:number)=>new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(n);
  const money=(n:number)=>new Intl.NumberFormat(locale,{style:'currency',currency:plan.currency,currencyDisplay:'code'}).format(n);
  function update<K extends keyof ExchangePlan>(key:K,value:ExchangePlan[K]){setDraft(p=>({... (p??readExchangePlan(raw)),[key]:value}));setNotice(null);}
- function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!validExchangePlan(plan)){setNotice('invalid');return;}try{window.localStorage.setItem(EXCHANGE_KEY,JSON.stringify({...plan,city:plan.city.trim(),university:plan.university.trim(),languages:plan.languages.trim(),budget:plan.budget.trim()}));window.dispatchEvent(new Event(EVENT));setDraft(null);setNotice('saved');}catch{setNotice('error');}}
+ function submit(e:SubmitEvent<HTMLFormElement>){e.preventDefault();if(!validExchangePlan(plan)){setNotice('invalid');return;}try{window.localStorage.setItem(EXCHANGE_KEY,JSON.stringify({...plan,city:plan.city.trim(),university:plan.university.trim(),languages:plan.languages.trim(),budget:plan.budget.trim()}));window.dispatchEvent(new Event(EVENT));setDraft(null);setNotice('saved');}catch{setNotice('error');}}
  function reset(){try{window.localStorage.removeItem(EXCHANGE_KEY);window.dispatchEvent(new Event(EVENT));setDraft(blankExchangePlan());setComparison(emptyRange());setManualOpen(false);setNotice(null);}catch{setNotice('error');}}
  return <main id="main-content" className="rex-root" lang={locale} dir={dir}>
    <style>{styles}</style>

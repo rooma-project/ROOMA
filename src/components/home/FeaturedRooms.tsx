@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import Link from "next/link";
 import { rooms } from "@/data/rooms";
 import { useLanguage } from "@/lib/useLanguage";
@@ -49,7 +49,7 @@ export default function FeaturedRooms() {
       default: return "";
     }
   }
-  function submit(e: FormEvent<HTMLFormElement>) {e.preventDefault();if(query.trim()) setIntent(parseSmartSearch(query));}
+  function submit(e: SubmitEvent<HTMLFormElement>) {e.preventDefault();if(query.trim()) setIntent(parseSmartSearch(query));}
   function applyIntent() {if(intent?.hasFilters && !intent.issues.length){setFilters(filtersFromIntent(intent.filters));setIntent(null);setQuery("");}}
   return <section lang={locale} dir={dir} id="rooms" className="eld">
     <style>{discoveryStyles}</style>

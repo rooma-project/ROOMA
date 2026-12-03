@@ -1,5 +1,5 @@
 "use client";
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import DesignSelect from '@/components/ui/DesignSelect';
 import DesignCalendar from '@/components/ui/DesignCalendar';
@@ -35,7 +35,7 @@ function HouseholdWorkspace({house,persist,invalid}:WorkspaceProps){
  const displayDate=(d:string)=>{const v=parseCalendarDate(d);return v?new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'}).format(v):'';};
  const name=(id:string)=>house.members.find(m=>m.id===id)?.name??c.unassigned;
  const options=house.members.map(m=>({value:m.id,label:m.name}));
- function itemSubmit(e:FormEvent<HTMLFormElement>){e.preventDefault();const next=addItem(house,{id:newId(),kind:tab==='calendar'?calendarKind:boardKind,title:itemTitle,date:itemDate,assignee,done:false});if(!next){invalid();return;}if(persist(next)){setItemTitle('');setItemDate('');}}
+ function itemSubmit(e:SubmitEvent<HTMLFormElement>){e.preventDefault();const next=addItem(house,{id:newId(),kind:tab==='calendar'?calendarKind:boardKind,title:itemTitle,date:itemDate,assignee,done:false});if(!next){invalid();return;}if(persist(next)){setItemTitle('');setItemDate('');}}
  function changeTab(next:typeof tab){setTab(next);setItemTitle('');setItemDate('');setAssignee('');}
  const items=house.items.filter(i=>tab==='calendar'?!!i.date:!['event','chore'].includes(i.kind)).sort((a,b)=>Number(a.done)-Number(b.done)|| (a.date||'9999').localeCompare(b.date||'9999'));
  const checkLabels=[c.noticeCheck,c.conditionCheck,c.billsCheck,c.keysCheck];
@@ -64,7 +64,7 @@ function ExpenseWorkspace({house,persist,invalid}:WorkspaceProps){
  const paidValid=!multiple||(cents!==null&&paidAmounts.every(n=>n!==null)&&paidTotal===cents);
  const valid=!!title.trim()&&!!date&&cents!==null&&!!split&&paidValid;
  function resetExpense(){setTitle('');setAmount('');setDate('');setPayer(ids[0]);setParticipants(ids);setMethod('equal');setValues({});setMultiple(false);setPaidValues({});setEditId('');}
- function saveExpense(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!valid||cents===null||!split){invalid();return;}
+ function saveExpense(e:SubmitEvent<HTMLFormElement>){e.preventDefault();if(!valid||cents===null||!split){invalid();return;}
   const paid=multiple?Object.fromEntries(ids.map((id,i)=>[id,paidAmounts[i]??0])):Object.fromEntries([[payer,cents]]);
   const mainPayer=ids.find(id=>(paid[id]??0)>0)??payer;
   const base=editId?{...house,expenses:house.expenses.filter(x=>x.id!==editId)}:house;
@@ -76,7 +76,7 @@ function ExpenseWorkspace({house,persist,invalid}:WorkspaceProps){
  function choosePayment(from:string,to:string,n:number){setPayment({from,to});setPaymentAmount(units(Math.min(n,10_000_000_000)));setPaymentDate(localToday());}
  const maxPayment=payment?Math.min(-(stat.balances.find(x=>x.id===payment.from)?.cents??0),stat.balances.find(x=>x.id===payment.to)?.cents??0):0;
  const payCents=parseCents(paymentAmount);
- function savePayment(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!payment||payCents===null||payCents>maxPayment||!paymentDate){invalid();return;}const next=addSettlement(house,{...payment,id:newId(),cents:payCents,date:paymentDate});if(!next){invalid();return;}if(persist(next)){setPayment(null);setPaymentAmount('');}}
+ function savePayment(e:SubmitEvent<HTMLFormElement>){e.preventDefault();if(!payment||payCents===null||payCents>maxPayment||!paymentDate){invalid();return;}const next=addSettlement(house,{...payment,id:newId(),cents:payCents,date:paymentDate});if(!next){invalid();return;}if(persist(next)){setPayment(null);setPaymentAmount('');}}
  function confirmRemove(){if(!removing)return;const next=removing.kind==='expense'?{...house,expenses:house.expenses.filter(x=>x.id!==removing.id)}:{...house,settlements:house.settlements.filter(x=>x.id!==removing.id)};if(persist(next)){if(removing.id===editId)resetExpense();setRemoving(null);setPayment(null);}}
  return <div className="hh-grid hh-expenses"><section className="hh-panel"><h3><RoomaIcon name="wallet"/>{editId?s.edit:c.expenses}</h3>{editId&&<p>{s.editHint}</p>}
   <form onSubmit={saveExpense} className="hh-form">

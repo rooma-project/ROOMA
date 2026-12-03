@@ -3,7 +3,7 @@
 import Link from "next/link";
 import AuthRolePicker, {useAuthRoleCopy, type AuthRole} from "@/components/ui/AuthRolePicker";
 import AuthScene from "@/components/ui/AuthScene";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useLanguage } from "@/lib/useLanguage";
 import { loginCopy } from "@/lib/authCopy";
 
@@ -31,7 +31,7 @@ export default function LoginExperience() {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     // Demo: never transmit, persist, or log credentials; never create an authenticated session.
     setPassword("");

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, type FormEvent } from "react";
+import { useState, useRef, type SubmitEvent } from "react";
 import Link from "next/link";
 import QuestionArt from "@/components/roommates/QuestionArt";
 import { toast } from "@/lib/toast";
@@ -68,7 +68,7 @@ export default function PreferencesForm() {
       } catch { setNotice("storageError"); }
     }
   }
-  function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!active.keys.every(valid)) { setNotice("incomplete"); return; }
     if (!last) { go(step+1); return; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import Link from "next/link";
 import { conversations, type Conversation, type DemoMessage } from "@/data/messages";
 import { useMessages } from "@/lib/useMessages";
@@ -38,7 +38,7 @@ function ChatPanel({conversation,history,send,copy,locale,language,messagesLabel
   const suggestion=isRoom(conversation)?copy.starterRoom:copy.starterPerson;
   const target=isRoom(conversation)?`/rooms/${conversation.id.slice(5)}`:`/roommates/${conversation.id.slice(9)}`;
   useEffect(()=>{const area=scrollArea.current;if(area && window.matchMedia("(min-width: 1024px)").matches) area.scrollTop=needle?0:area.scrollHeight;},[history.length,needle]);
-  function submit(event:FormEvent<HTMLFormElement>) {
+  function submit(event:SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if(!draft.trim()||draft.length>2000)return;
     try {

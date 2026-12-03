@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type SubmitEvent, type ReactNode } from "react";
 import Link from "next/link";
 import ThemePicker from "@/components/ui/ThemePicker";
 import LanguagePicker from "@/components/ui/LanguagePicker";
@@ -28,7 +28,7 @@ export default function GlobalPreferences() {
   const { locale, dir, t } = useLanguage();
   const region = useRegion();
   const [draft, setDraft] = useState("");
-  function applyRegion(e: FormEvent<HTMLFormElement>) {
+  function applyRegion(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!draft.trim()) return;
     selectCity(draft);

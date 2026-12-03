@@ -1,6 +1,6 @@
 "use client";
 import { useLanguage } from "@/lib/useLanguage";
-import { useState, type ReactNode, type FormEvent } from "react";
+import { useState, type ReactNode, type SubmitEvent } from "react";
 import Link from "next/link";
 import { markets, SAMPLE_MARKET_ID } from "@/lib/markets";
 import { useRegion, selectCity, selectMarket, resetRegionToAutomatic } from "@/lib/useRegion";
@@ -16,7 +16,7 @@ export default function RegionSelector() {
   const { t, arrow } = useLanguage();
   const region = useRegion();
   const [draft,setDraft] = useState("");
-  function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); if(draft.trim()) {selectCity(draft);setDraft("");} }
+  function submit(e: SubmitEvent<HTMLFormElement>) { e.preventDefault(); if(draft.trim()) {selectCity(draft);setDraft("");} }
   return <section className="mt-6 grid gap-5 lg:grid-cols-2" aria-label={t("chooseRegion")}>
     <div className="rounded-[16px] border border-[#D5D8CB] bg-white p-6  sm:p-8"><p className="text-xs font-bold tracking-widest text-[#666E61]">{t("yourRegion")}</p><h2 className="mt-3 text-3xl font-bold tracking-tight" aria-live="polite">{region.ready ? region.city || t("chooseCity") : t("checkingRegion")}</h2><p className="mt-3 text-sm leading-relaxed text-[#666E61]">{region.automatic ? t("regionAuto") : t("regionManual")}</p><form onSubmit={submit} className="mt-6 grid gap-3"><label htmlFor="region-city" className="text-sm font-semibold">{t("cityInput")}</label><input id="region-city" dir="auto" value={draft} onChange={e=>setDraft(e.target.value)} placeholder={t("cityPlaceholder")} maxLength={120} required className="min-h-12 w-full rounded-[12px] border border-[#D5D8CB] bg-[#FAF7F2] px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2"/><button disabled={!draft.trim()} className="min-h-12 rounded-[10px] bg-[#D4F65A] px-5 py-3 font-bold disabled:opacity-50" type="submit">{t("applyCity")} {arrow}</button></form><button type="button" className={`${pill} mt-3`} onClick={resetRegionToAutomatic}>{t("autoRegion")}</button></div>
     <div className="rounded-[16px] border border-[var(--rooma-line)] bg-[var(--rooma-surface)] p-6 sm:p-8"><p className="text-xs font-bold tracking-widest">{t("availableSample")}</p><h2 className="mt-3 text-3xl font-bold tracking-tight">{t("exploreCity")}</h2><p className="mt-2 text-sm text-[color:var(--rooma-muted)]">{t("cityDataNote")}</p><div className="mt-5 grid gap-3">{markets.map(m=><div key={m.id} className="rounded-[12px] bg-white p-4"><p className="font-bold">{m.city}</p><p className="mt-1 text-sm text-[#666E61]">{m.country} · {m.currency} · {m.status === "demo" ? t("sampleListings") : t("listings")}</p><button type="button" aria-pressed={region.market?.id===m.id} onClick={()=>selectMarket(m.id)} className={`${pill} mt-3`}>{region.market?.id===m.id ? `${t("selected")} ✓` : t("chooseCity")}</button></div>)}</div>{region.ready && (region.market?.id===SAMPLE_MARKET_ID ? <Link href="/rooms" className="mt-5 inline-flex rounded-full bg-[#202820] px-5 py-3 font-bold text-white">{t("backToExplore")} {arrow}</Link> : <p role="status" className="mt-5 text-sm text-[color:var(--rooma-muted)]">{t("noCityListings", {city: region.city || t("yourRegion")})}</p>)}</div>

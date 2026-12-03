@@ -1,7 +1,7 @@
 "use client";
 import BackupPanel from './BackupPanel';
 import { backupScope } from '@/lib/backupPlan';
-import { useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { rooms } from '@/data/rooms';
 import RoomCard from '@/components/rooms/RoomCard';
@@ -85,7 +85,7 @@ export default function GroupExperience(){
  const setDetails=(x:Partial<Details>)=>{setDraft({...details,...x});setStatus('');};
  const persist=(next:GroupPlan)=>{const ok=saveGroup(next);setStatus(ok?p.saved:p.error);return ok;};
  function importPlan(){try{const plan=readExchangePlan(window.localStorage.getItem(EXCHANGE_KEY)??'');if(!validExchangePlan(plan)){setStatus(e[23]);return;}setDetails({city:plan.city,dates:plan.dates,currency:plan.currency});}catch{setStatus(p.error);}}
- function saveDetails(ev:FormEvent<HTMLFormElement>){ev.preventDefault();const cityChanged=group.city.trim().toLocaleLowerCase()!==details.city.trim().toLocaleLowerCase(), currencyChanged=!!group.currency&&group.currency!==details.currency;const next:GroupPlan={...group,...details,name:details.name.trim(),city:details.city.trim(),monthlyCost:currencyChanged?null:group.monthlyCost,members:currencyChanged?group.members.map(m=>({...m,budget:0})):group.members,shortlist:cityChanged?[]:group.shortlist,votes:cityChanged?[]:group.votes};if(!validGroup(next)){setStatus(c[20]);return;}if(backupScope(next)!==backupScope(group))delete next.backup;if(persist(next)){setDraft(null);setView(ready?'overview':'members');if(currencyChanged){setCost(null);setLimit('');}}}
+ function saveDetails(ev:SubmitEvent<HTMLFormElement>){ev.preventDefault();const cityChanged=group.city.trim().toLocaleLowerCase()!==details.city.trim().toLocaleLowerCase(), currencyChanged=!!group.currency&&group.currency!==details.currency;const next:GroupPlan={...group,...details,name:details.name.trim(),city:details.city.trim(),monthlyCost:currencyChanged?null:group.monthlyCost,members:currencyChanged?group.members.map(m=>({...m,budget:0})):group.members,shortlist:cityChanged?[]:group.shortlist,votes:cityChanged?[]:group.votes};if(!validGroup(next)){setStatus(c[20]);return;}if(backupScope(next)!==backupScope(group))delete next.backup;if(persist(next)){setDraft(null);setView(ready?'overview':'members');if(currencyChanged){setCost(null);setLimit('');}}}
  function updateMemberBudget(id:string,amount:number){
   // Merge into the latest saved record, not a stale render snapshot.
   const latest=readGroup(snapshot());
@@ -95,8 +95,8 @@ export default function GroupExperience(){
   const ok=saveGroup({...latest,members:latest.members.map(m=>m.id===id?{...m,budget:amount}:m)});
   setStatus(ok?'':p.error);return ok;
  }
- function add(ev:FormEvent<HTMLFormElement>){ev.preventDefault();const budget=parseAmount(limit);if(budget===null){setStatus(c[20]);return;}const next=addMember(group,{id:newId(),name:alias.trim(),budget});if(!next){setStatus(c[20]);return;}if(persist(next)){setAlias('');setLimit('');}}
- function send(ev:FormEvent<HTMLFormElement>){ev.preventDefault();if(!active||!message.trim())return;const next=addNote(group,{id:newId(),memberId:active.id,text:message.trim(),at:new Date().toISOString()});if(persist(next))setMessage('');}
+ function add(ev:SubmitEvent<HTMLFormElement>){ev.preventDefault();const budget=parseAmount(limit);if(budget===null){setStatus(c[20]);return;}const next=addMember(group,{id:newId(),name:alias.trim(),budget});if(!next){setStatus(c[20]);return;}if(persist(next)){setAlias('');setLimit('');}}
+ function send(ev:SubmitEvent<HTMLFormElement>){ev.preventDefault();if(!active||!message.trim())return;const next=addNote(group,{id:newId(),memberId:active.id,text:message.trim(),at:new Date().toISOString()});if(persist(next))setMessage('');}
  const savedStats=groupBudget(group,group.monthlyCost);
  const checks = [
   {view:'plan' as const,label:w[1],done:ready},

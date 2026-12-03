@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import Link from "next/link";
 
 interface AuthFormProps {
@@ -16,7 +16,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const inputClass =
     "w-full border border-border bg-background px-4 py-3 outline-none focus:border-foreground";
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
 
     e.currentTarget.reset();

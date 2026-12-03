@@ -6,7 +6,7 @@ import { listingCopy } from "@/lib/listingCopy";
 
 import { RegionGate } from "@/components/ui/RegionSelector";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import Link from "next/link";
 import { rooms } from "@/data/rooms";
 import RoomaIcon from "@/components/ui/RoomaIcon";
@@ -33,7 +33,7 @@ function SmartSearchExplorerContent() {
   const [intent, setIntent] = useState<SearchIntent | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   function change(value: string) { setQuery(value); setIntent(null); setConfirmed(false); }
-  function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const next = parseSmartSearch(query); setIntent(next); setConfirmed(next.hasFilters && !next.remaining && !next.issues.length); }
+  function submit(e: SubmitEvent<HTMLFormElement>) { e.preventDefault(); const next = parseSmartSearch(query); setIntent(next); setConfirmed(next.hasFilters && !next.remaining && !next.issues.length); }
   const f = intent?.filters;
   const chips = f ? [f.area, f.maxBudget === null ? null : `${f.budgetMode === "total" ? t("estimatedTotal") : l.rent} ≤ ${formatPrice(f.maxBudget)}`, f.furnished === null ? null : f.furnished ? t("furnished") : t("unfurnished"), f.minSize === null ? null : t("minSizeTag", {size:f.minSize})].filter((s): s is string => s !== null) : [];
   const results = intent && confirmed ? searchSampleRooms(rooms, intent.filters) : [];

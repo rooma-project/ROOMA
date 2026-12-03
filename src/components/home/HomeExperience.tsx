@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { rooms } from "@/data/rooms";
@@ -33,7 +33,7 @@ export default function HomeExperience() {
     (!filters.budget || room.price + room.utilities <= Number(filters.budget))
   ) : [];
   const filtered = Boolean(filters.area || filters.budget);
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setFilters({ ...draft });
     resultsHeading.current?.focus({ preventScroll: true });

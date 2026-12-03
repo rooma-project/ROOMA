@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import DesignSelect from '@/components/ui/DesignSelect';
 import DesignCalendar from '@/components/ui/DesignCalendar';
@@ -31,7 +31,7 @@ export default function BackupPanel({group,sampleAllowed,onSave}:Props){
  const change=(next:Partial<Pick<BackupPlan,'kind'|'memberId'|'dates'>>)=>{setDraft({kind:b.kind,memberId:b.memberId,dates:b.dates,...next});setNotice('');};
  function selectKind(kind:BackupKind){change({kind,memberId:group.members[0]?.id??'',dates:{...group.dates}});}
  function persist(next:BackupPlan){if(!validBackup(group,next)){setNotice(g[20]);return false;}const ok=onSave({...group,backup:next});setNotice(ok?p.saved:p.error);if(ok)setDraft(null);return ok;}
- function submitCandidate(ev:FormEvent<HTMLFormElement>){ev.preventDefault();const limit=parseAmount(budget);if(limit===null){setNotice(g[20]);return;}const next=addCandidate(b,{id:newId(),name,budget:limit,dates:candidateDates});if(!next){setNotice(g[20]);return;}if(persist(next)){setName('');setBudget('');setCandidateDates({start:'',end:''});}}
+ function submitCandidate(ev:SubmitEvent<HTMLFormElement>){ev.preventDefault();const limit=parseAmount(budget);if(limit===null){setNotice(g[20]);return;}const next=addCandidate(b,{id:newId(),name,budget:limit,dates:candidateDates});if(!next){setNotice(g[20]);return;}if(persist(next)){setName('');setBudget('');setCandidateDates({start:'',end:''});}}
  function promote(id:string){
   const result=rankCandidates(group,b).find(r=>r.candidate.id===id);
   if(!result?.eligible||isDeparture||b.kind==='cancel'||group.members.length>=group.capacity)return;
