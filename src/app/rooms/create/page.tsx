@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import "leaflet/dist/leaflet.css";
 import Link from "next/link";
 
 import Navbar from "@/components/layout/Navbar";
@@ -17,13 +18,12 @@ export default function CreateRoomPage() {
       <Navbar />
 
       <main className="mx-auto max-w-[1000px] px-6 py-16 md:px-12 md:py-24">
-
         <Link
-  href="/dashboard"
-  className="mb-8 inline-block text-sm underline"
->
-  ← Back to dashboard
-</Link>
+          href="/dashboard"
+          className="mb-8 inline-block text-sm underline"
+        >
+          ← Back to dashboard
+        </Link>
 
         <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-muted">
           ROOMA / Landlord
@@ -39,7 +39,6 @@ export default function CreateRoomPage() {
         </p>
 
         <CreateRoomForm />
-
       </main>
 
       <Footer />

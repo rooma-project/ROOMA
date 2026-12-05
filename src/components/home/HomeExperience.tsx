@@ -5,7 +5,9 @@ import { useLanguage } from "@/lib/useLanguage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { rooms } from "@/data/rooms";
+import { getPublishedRooms } from "@/lib/supabase/rooms";
+import { favoriteRoomDisplayId } from "@/lib/useFavorites";
+import type { CardRoom } from "@/components/rooms/RoomCard";
 import { sampleMarket } from "@/lib/markets";
 import { RegionGate } from "@/components/ui/RegionSelector";
 import FavoriteButton from "@/components/rooms/FavoriteButton";
@@ -15,12 +17,41 @@ import DesignSelect from "@/components/ui/DesignSelect";
 import { roomaV2Styles } from "@/components/ui/rooma-v2-styles";
 import { homeStyles } from "./rooma-home-styles";
 
-const locations = Array.from(new Set(rooms.map((room) => room.location)));
 const budgets = [12000, 15000, 18000, 20000, 25000];
 const emptyFilters = { location: "", budget: "" };
 
 export default function HomeExperience() {
   const { locale, t, arrow } = useLanguage();
+  const [rooms, setRooms] = useState<CardRoom[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [roomsError, setRoomsError] = useState("");
+  useEffect(() => {
+    let active = true;
+    getPublishedRooms().then((data) => {
+      if (!active) return;
+      setRooms(data.map((room): CardRoom => ({
+        id: room.isDemo ? favoriteRoomDisplayId(room.id) : room.id,
+        title: room.title.replace(/^ÖRNEK\s*-\s*/i, ""),
+        location: room.location, price: room.rent,
+        size: room.size, furnished: room.furnished,
+        image: room.imageUrl ?? "/images/main3.webp",
+        description: room.description, deposit: room.deposit,
+        utilities: room.utilities, amenities: room.amenities,
+        isDemo: room.isDemo, currency: room.currency,
+      })));
+    }).catch((error:unknown) => {
+      if (active) setRoomsError(error instanceof Error ? error.message : "İlanlar yüklenemedi.");
+    }).finally(() => { if (active) setRoomsLoading(false); });
+    return () => { active = false; };
+  }, []);
+  const locations = Array.from(new Set(rooms.map((room) => room.location)));
+  const roomTitle = (room: CardRoom) => localizeRoomTitle(locale, {
+    id: typeof room.id === "number" ? room.id : -1, title: room.title,
+  });
+  const money = (amount: number, currency = "TRY") => {
+    try { return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount); }
+    catch { return `${currency} ${amount}`; }
+  };
   const locationOptions = [{ value: "", label: t("allCity", {city: sampleMarket.city}), detail: t("everyArea") }, ...locations.map(location => ({ value: location, label: location }))];
   const budgetOptions = [{ value: "", label: t("anyBudget"), detail: t("noLimit") }, ...budgets.map(budget => ({ value: String(budget), label: t("maxAmount", {amount: localizedPrice(locale, budget)}), detail: t("rentUtilities") }))];
   const [draft, setDraft] = useState(emptyFilters);
@@ -80,10 +111,12 @@ export default function HomeExperience() {
         <div className="rh-strip"><span>{t("stripSpace")}</span><span aria-hidden="true">✳</span><span>{t("stripPeople")}</span><span aria-hidden="true">✳</span><span>{t("stripCity")}</span></div>
         <section className="rh-section" id="featured-rooms" aria-labelledby="rooms-title">
           <div className="rh-sectionHead"><div><p className="rv-eyebrow">{t("roomEdit")}</p><h2 id="rooms-title" tabIndex={-1} ref={resultsHeading} className="rh-title">{t("spacesLove")}</h2><p className="rh-sub">{t("roomIntro")}</p></div><DesignButton href="/rooms" variant="outline">{t("backToExplore")} {arrow}</DesignButton></div>
-          <RegionGate><div className="rh-results"><p role="status">{isFiltered ? t(filteredRooms.length === 1 ? "matchingRoom" : "matchingRooms", {count: filteredRooms.length}) : t("featuredSample")}</p>{isFiltered && <button type="button" className="rh-textButton" onClick={reset}>{t("clearFilters")}</button>}</div>
-          {filteredRooms.length === 0 ? <div className="rh-empty"><h3>{t("noRoomMatch")}</h3><p>{t("tryBudget")}</p><DesignButton type="button" onClick={reset}>{t("resetFilters")}</DesignButton></div> : <div className="rh-roomGrid">{filteredRooms.map((room) => <article className="rh-room" key={room.id}>
-            <Link className="rh-roomPhoto" href={`/rooms/${room.id}`} aria-label={t("viewRoom", {title:localizeRoomTitle(locale, room)})}><Image src={room.image} alt={localizeRoomTitle(locale, room)} width={640} height={440} sizes="(max-width: 600px) 95vw, (max-width: 950px) 48vw, 31vw" style={{ width: "100%", height: "100%", objectFit: "cover" }}/><span className="rh-tag">{t("sampleListing")}</span></Link>
-            <div className="rh-roomBody"><p className="rv-eyebrow">{room.location}</p><h3><Link href={`/rooms/${room.id}`}>{localizeRoomTitle(locale, room)}</Link></h3><div className="rh-chips"><span>{localizedNumber(locale, room.size)} m²</span><span>{t(room.furnished ? "furnished" : "unfurnished")}</span></div><div className="rh-roomPrice"><strong>{localizedPrice(locale, room.price)}</strong><span>{t("monthRent")}</span></div><p className="rh-total">{t("estimatedTotal")} <strong>{localizedPrice(locale, room.price + room.utilities)}</strong></p><DesignButton href={`/rooms/${room.id}`}>{t("exploreSpace")} {arrow}</DesignButton><FavoriteButton roomId={room.id} className="rh-favorite" /><CompareButton roomId={room.id} className="mt-2"/></div>
+          <RegionGate><div className="rh-results"><p role="status">{isFiltered ? t(filteredRooms.length === 1 ? "matchingRoom" : "matchingRooms", {count: filteredRooms.length}) : t("foundRooms", {count: filteredRooms.length})}</p>{isFiltered && <button type="button" className="rh-textButton" onClick={reset}>{t("clearFilters")}</button>}</div>
+          {roomsLoading&&<p role="status" className="rh-sub">{locale==="tr"?"İlanlar yükleniyor...":"Loading listings..."}</p>}
+          {roomsError&&<p role="alert" className="rh-sub">{roomsError}</p>}
+          {!roomsLoading&&!roomsError&&filteredRooms.length === 0 ? <div className="rh-empty"><h3>{t("noRoomMatch")}</h3><p>{t("tryBudget")}</p><DesignButton type="button" onClick={reset}>{t("resetFilters")}</DesignButton></div> : <div className="rh-roomGrid">{filteredRooms.map((room) => <article className="rh-room" key={room.id}>
+            <Link className="rh-roomPhoto" href={`/rooms/${room.id}`} aria-label={t("viewRoom", {title:roomTitle(room)})}><Image src={room.image} alt={roomTitle(room)} width={640} height={440} sizes="(max-width: 600px) 95vw, (max-width: 950px) 48vw, 31vw" unoptimized={room.image.startsWith("https://")} style={{ width: "100%", height: "100%", objectFit: "cover" }}/>{room.isDemo&&<span className="rh-tag">{t("sampleListing")}</span>}</Link>
+            <div className="rh-roomBody"><p className="rv-eyebrow">{room.location}</p><h3><Link href={`/rooms/${room.id}`}>{roomTitle(room)}</Link></h3><div className="rh-chips"><span>{localizedNumber(locale, room.size)} m²</span><span>{t(room.furnished ? "furnished" : "unfurnished")}</span></div><div className="rh-roomPrice"><strong>{money(room.price, room.currency)}</strong><span>{t("monthRent")}</span></div><p className="rh-total">{t("estimatedTotal")} <strong>{money(room.price + room.utilities, room.currency)}</strong></p><DesignButton href={`/rooms/${room.id}`}>{t("exploreSpace")} {arrow}</DesignButton><FavoriteButton roomId={room.id} className="rh-favorite" /><CompareButton roomId={room.id} className="mt-2"/></div>
           </article>)}</div>}</RegionGate>
         </section>
         <section className="rh-section" aria-labelledby="experience-title">

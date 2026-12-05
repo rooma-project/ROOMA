@@ -1,82 +1,132 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
-import { conversations, initialMessages, type DemoMessage, type MessageStore } from "@/data/messages";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Conversation, DemoMessage, MessageStore } from "@/data/messages";
+import { getDemoConversations, getDemoMessages } from "@/lib/supabase/demoData";
 
-const storageKey = "rooma:demo-messages:v1";
-const changeEvent = "rooma:demo-messages-change";
-const initialSnapshot = JSON.stringify(initialMessages);
-const ids = new Set(conversations.map((item) => item.id));
+const STORAGE_KEY = "rooma:demo-message-overrides:v2";
 
-function getSnapshot() {
+type LocalState = {
+  sent: MessageStore;
+  readIds: string[];
+};
+
+function readLocal(): LocalState {
+  const empty: LocalState = { sent: {}, readIds: [] };
   try {
-    return window.sessionStorage.getItem(storageKey) ?? initialSnapshot;
-  } catch {
-    return initialSnapshot;
-  }
-}
-
-function getServerSnapshot() { return initialSnapshot; }
-
-function subscribe(callback: () => void) {
-  window.addEventListener(changeEvent, callback);
-  return () => window.removeEventListener(changeEvent, callback);
-}
-
-function isMessage(value: unknown): value is DemoMessage {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Partial<DemoMessage>;
-  return typeof item.id === "string" &&
-    (item.sender === "me" || item.sender === "other") &&
-    typeof item.text === "string" && item.text.length <= 2000 &&
-    typeof item.sentAt === "string" && Number.isFinite(Date.parse(item.sentAt)) &&
-    typeof item.read === "boolean";
-}
-
-function parse(snapshot: string): MessageStore {
-  try {
-    const value: unknown = JSON.parse(snapshot);
-    if (!value || typeof value !== "object" || Array.isArray(value)) return initialMessages;
-    const result: MessageStore = {};
-    for (const [id, messages] of Object.entries(value)) {
-      if (ids.has(id) && Array.isArray(messages)) result[id] = messages.filter(isMessage);
+    const value: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return empty;
+    const obj = value as Record<string, unknown>;
+    const readIds = Array.isArray(obj.readIds)
+      ? obj.readIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const sent: MessageStore = {};
+    if (obj.sent && typeof obj.sent === "object" && !Array.isArray(obj.sent)) {
+      for (const [id, messages] of Object.entries(obj.sent)) {
+        if (!Array.isArray(messages)) continue;
+        sent[id] = messages.filter((m): m is DemoMessage =>
+          m !== null && typeof m === "object" &&
+          typeof m.id === "string" && m.sender === "me" &&
+          typeof m.text === "string" && m.text.length <= 2000 &&
+          typeof m.sentAt === "string" && Number.isFinite(Date.parse(m.sentAt)) &&
+          m.read === true
+        ).slice(-500);
+      }
     }
-    return result;
-  } catch {
-    return initialMessages;
-  }
+    return { sent, readIds };
+  } catch { return empty; }
 }
 
-function write(store: MessageStore) {
+function writeLocal(next: LocalState): boolean {
   try {
-    window.sessionStorage.setItem(storageKey, JSON.stringify(store));
-    window.dispatchEvent(new Event(changeEvent));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     return true;
-  } catch {
-    return false;
-  }
-}
-
-function sendMessage(conversationId: string, text: string) {
-  const body = text.trim();
-  if (!ids.has(conversationId) || !body || body.length > 2000) return false;
-  const store = parse(getSnapshot());
-  const message: DemoMessage = {
-    id: window.crypto.randomUUID(), sender: "me", text: body,
-    sentAt: new Date().toISOString(), read: true,
-  };
-  return write({ ...store, [conversationId]: [...(store[conversationId] ?? []), message] });
-}
-
-function markRead(conversationId: string) {
-  const store = parse(getSnapshot());
-  const messages = store[conversationId] ?? [];
-  if (!messages.some((message) => message.sender === "other" && !message.read)) return;
-  write({ ...store, [conversationId]: messages.map((message) => ({ ...message, read: true })) });
+  } catch { return false; }
 }
 
 export function useMessages() {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const messages = useMemo(() => parse(snapshot), [snapshot]);
-  return { messages, sendMessage, markRead };
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [messages, setMessages] = useState<MessageStore>({});
+  const messagesRef = useRef<MessageStore>({});
+  const conversationsRef = useRef<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      try {
+        const list = await getDemoConversations();
+        const histories = await Promise.all(
+          list.map((conversation) => getDemoMessages(conversation.id))
+        );
+        if (!alive) return;
+        const local = readLocal();
+        const readSet = new Set(local.readIds);
+        const next: MessageStore = {};
+        for (let i = 0; i < list.length; i++) {
+          const id = list[i].id;
+          const demo = histories[i].map((item) => ({
+            id: item.id, sender: item.sender, text: item.text,
+            sentAt: item.sentAt, read: item.read || readSet.has(item.id),
+          }));
+          next[id] = [...demo, ...(local.sent[id] ?? [])].sort(
+            (a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt)
+          );
+        }
+        conversationsRef.current = list;
+        messagesRef.current = next;
+        setConversations(list);
+        setMessages(next);
+        setError(null);
+      } catch (reason) {
+        if (alive) setError(reason instanceof Error ? reason.message : "Demo sohbetler yüklenemedi.");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    }
+    void load();
+    return () => { alive = false; };
+  }, []);
+
+  const sendMessage = useCallback((conversationId: string, text: string): boolean => {
+    const body = text.trim();
+    if (!body || body.length > 2000 ||
+        !conversationsRef.current.some((c) => c.id === conversationId)) return false;
+
+    const message: DemoMessage = {
+      id: crypto.randomUUID(), sender: "me", text: body,
+      sentAt: new Date().toISOString(), read: true,
+    };
+    const local = readLocal();
+    local.sent[conversationId] = [...(local.sent[conversationId] ?? []), message].slice(-500);
+    if (!writeLocal(local)) return false;
+    const next = {
+      ...messagesRef.current,
+      [conversationId]: [...(messagesRef.current[conversationId] ?? []), message],
+    };
+    messagesRef.current = next;
+    setMessages(next);
+    return true;
+  }, []);
+
+  const markRead = useCallback((conversationId: string) => {
+    const items = messagesRef.current[conversationId] ?? [];
+    const unseen = items.filter((item) => item.sender === "other" && !item.read);
+    if (unseen.length === 0) return;
+
+    const local = readLocal();
+    local.readIds = [...new Set([...local.readIds, ...unseen.map((item) => item.id)])];
+    if (!writeLocal(local)) return;
+    const next = {
+      ...messagesRef.current,
+      [conversationId]: items.map((item) =>
+        item.sender === "other" ? { ...item, read: true } : item
+      ),
+    };
+    messagesRef.current = next;
+    setMessages(next);
+  }, []);
+
+  return { conversations, messages, sendMessage, markRead, loading, error };
 }

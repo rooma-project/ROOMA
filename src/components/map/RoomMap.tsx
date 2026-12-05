@@ -23,8 +23,8 @@ import { sampleMarket, mapCenter, type Market } from "@/lib/markets";
 
 interface RoomMapProps {
   rooms: MapRoom[];
-  selectedRoomId: number | null;
-  onSelectRoom: (id: number) => void;
+  selectedRoomId: number | string | null;
+  onSelectRoom: (id: number | string) => void;
   market?: Market;
   points?: readonly PulsePoint[];
   selectedPointId?: string | null;
@@ -91,7 +91,8 @@ function markerSvg(name: "room" | PulsePoint["category"], size = 18) {
 
 function createPriceIcon(
   price: number,
-  selected: boolean
+  selected: boolean,
+  currency = "TRY"
 ) {
   return divIcon({
     className: "",
@@ -113,7 +114,7 @@ function createPriceIcon(
         white-space: nowrap;
         box-shadow: 0 4px 12px rgba(0,0,0,0.18);
       ">
-        ${markerSvg("room", 15)} ${formatPrice(price)}
+        ${markerSvg("room", 15)} ${currency === "TRY" ? formatPrice(price) : `${currency} ${price}` }
       </div>
     `,
     iconSize: [116, 36],
@@ -136,6 +137,13 @@ export default function RoomMap({
   const { locale, t, arrow } = useLanguage();
   const c = exploreCopy[locale];
   const pointName = (p: PulsePoint) => `${c.example} · ${p.category === "social" ? c.socialSpace : c[p.category]} ${p.id.endsWith("1") ? "A" : "B"}`;
+  const roomTitle = (room: MapRoom) => localizeRoomTitle(locale, {
+    id: typeof room.id === "number" ? room.id : -1, title: room.title,
+  });
+  const roomPrice = (room: MapRoom) =>
+    room.currency && room.currency !== "TRY"
+      ? `${room.currency} ${room.price}`
+      : formatPrice(room.price);
   const selectedRoom = rooms.find(
     (room) => room.id === selectedRoomId
   );
@@ -164,9 +172,10 @@ export default function RoomMap({
           position={[room.latitude, room.longitude]}
           icon={createPriceIcon(
             room.price,
-            selectedRoomId === room.id
+            selectedRoomId === room.id,
+            room.currency
           )}
-          title={`${localizeRoomTitle(locale, room)} - ${formatPrice(room.price)}`} alt={`${localizeRoomTitle(locale, room)} - ${formatPrice(room.price)}`}
+          title={`${roomTitle(room)} - ${roomPrice(room)}`} alt={`${roomTitle(room)} - ${roomPrice(room)}`}
           eventHandlers={{
             click: () => onSelectRoom(room.id),
           }}
@@ -174,11 +183,11 @@ export default function RoomMap({
           <Popup>
             <div className="min-w-[180px] py-2">
               <p className="text-xs text-muted">
-                {t("sampleListing")}
+                {room.isDemo ? t("sampleListing") : t("rooms")}
               </p>
 
               <h3 className="text-lg font-bold">
-                {localizeRoomTitle(locale, room)}
+                {roomTitle(room)}
               </h3>
 
               <p className="text-sm text-muted">
@@ -186,7 +195,7 @@ export default function RoomMap({
               </p>
 
               <p className="text-xl font-black">
-                {formatPrice(room.price)} {t("monthRent")}
+                {roomPrice(room)} {t("monthRent")}
               </p>
 
               <Link

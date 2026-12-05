@@ -7,13 +7,29 @@ import {
   useState,
   type FormEvent,
 } from "react";
+
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+
 import { supabase } from "@/lib/supabase/client";
+import type { RoomCoordinates } from "@/lib/supabase/roomListings";
 import { useLanguage } from "@/lib/useLanguage";
 import { listingCopy } from "@/lib/listingCopy";
 import { toast } from "@/lib/toast";
 import ListingIcon from "@/components/ui/ListingIcon";
+
+const ListingLocationMap = dynamic(
+  () => import("@/components/rooms/ListingLocationMap"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-72 items-center justify-center rounded-2xl bg-[#FAF7F2] p-5 text-sm text-[#666E61]">
+        Harita yükleniyor...
+      </div>
+    ),
+  }
+);
 
 type Status = "draft" | "published" | "archived";
 
@@ -39,6 +55,8 @@ type MyRoom = {
   available_from: string | null;
   available_until: string | null;
   status: Status;
+  approximate_lat: number | null;
+  approximate_lng: number | null;
   room_images: RoomImage[] | null;
 };
 
@@ -58,6 +76,7 @@ type EditDraft = {
   roomType: string;
   startDate: string;
   endDate: string;
+  coordinates: RoomCoordinates | null;
 };
 
 const action =
@@ -71,7 +90,8 @@ const field =
 
 function getPhoto(room: MyRoom) {
   const path = [...(room.room_images ?? [])]
-    .sort((a, b) => a.position - b.position)[0]?.storage_path;
+    .sort((a, b) => a.position - b.position)[0]
+    ?.storage_path;
 
   return path
     ? supabase.storage
@@ -81,6 +101,10 @@ function getPhoto(room: MyRoom) {
 }
 
 function makeDraft(room: MyRoom): EditDraft {
+  const hasLocation =
+    room.approximate_lat !== null &&
+    room.approximate_lng !== null;
+
   return {
     id: room.id,
     title: room.title,
@@ -97,6 +121,12 @@ function makeDraft(room: MyRoom): EditDraft {
     roomType: room.room_type,
     startDate: room.available_from ?? "",
     endDate: room.available_until ?? "",
+    coordinates: hasLocation
+      ? {
+          latitude: Number(room.approximate_lat),
+          longitude: Number(room.approximate_lng),
+        }
+      : null,
   };
 }
 
@@ -111,7 +141,10 @@ export default function LandlordDashboard() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<EditDraft | null>(null);
+
+  const [editing, setEditing] = useState<EditDraft | null>(
+    null
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -133,18 +166,23 @@ export default function LandlordDashboard() {
 
       setUserId(auth.user.id);
 
-      const { data, error: fetchError } = await supabase
-        .from("rooms")
-        .select(
-          "id,title,description,city,country,neighbourhood,currency,rent,utilities,deposit,size_sqm,furnished,room_type,available_from,available_until,status,room_images(storage_path,position)"
-        )
-        .eq("owner_id", auth.user.id)
-        .eq("is_demo", false)
-        .order("created_at", { ascending: false });
+      const { data, error: fetchError } =
+        await supabase
+          .from("rooms")
+          .select(
+            "id,title,description,city,country,neighbourhood,currency,rent,utilities,deposit,size_sqm,furnished,room_type,available_from,available_until,status,approximate_lat,approximate_lng,room_images(storage_path,position)"
+          )
+          .eq("owner_id", auth.user.id)
+          .eq("is_demo", false)
+          .order("created_at", {
+            ascending: false,
+          });
 
       if (fetchError) throw fetchError;
 
-      setListings((data ?? []) as unknown as MyRoom[]);
+      setListings(
+        (data ?? []) as unknown as MyRoom[]
+      );
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -184,7 +222,9 @@ export default function LandlordDashboard() {
   const visible = listings.filter((room) =>
     `${room.title} ${room.neighbourhood} ${room.city}`
       .toLocaleLowerCase(locale)
-      .includes(query.trim().toLocaleLowerCase(locale))
+      .includes(
+        query.trim().toLocaleLowerCase(locale)
+      )
   );
 
   const published = listings.filter(
@@ -192,7 +232,8 @@ export default function LandlordDashboard() {
   );
 
   const sameCurrency = published.every(
-    (room) => room.currency === published[0]?.currency
+    (room) =>
+      room.currency === published[0]?.currency
   );
 
   const combinedRent = published.reduce(
@@ -204,18 +245,27 @@ export default function LandlordDashboard() {
     if (!userId || busyId) return;
 
     const next: Status =
-      room.status === "published" ? "archived" : "published";
+      room.status === "published"
+        ? "archived"
+        : "published";
 
     setBusyId(room.id);
+    setError("");
 
     try {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth } =
+        await supabase.auth.getUser();
 
       if (auth.user?.id !== userId) {
-        throw new Error("Oturum değişti. Tekrar giriş yap.");
+        throw new Error(
+          "Oturum değişti. Tekrar giriş yap."
+        );
       }
 
-      const { data, error: updateError } = await supabase
+      const {
+        data,
+        error: updateError,
+      } = await supabase
         .from("rooms")
         .update({ status: next })
         .eq("id", room.id)
@@ -224,18 +274,28 @@ export default function LandlordDashboard() {
         .single();
 
       if (updateError) throw updateError;
-      if (!data) throw new Error("İlan güncellenemedi.");
+
+      if (!data) {
+        throw new Error(
+          "İlan güncellenemedi."
+        );
+      }
 
       setListings((old) =>
         old.map((item) =>
           item.id === room.id
-            ? { ...item, status: next }
+            ? {
+                ...item,
+                status: next,
+              }
             : item
         )
       );
 
       toast.success(
-        tr ? "İlan durumu güncellendi." : "Listing status updated."
+        tr
+          ? "İlan durumu güncellendi."
+          : "Listing status updated."
       );
     } catch (reason) {
       setError(
@@ -248,10 +308,14 @@ export default function LandlordDashboard() {
     }
   }
 
-  async function saveEdit(event: FormEvent<HTMLFormElement>) {
+  async function saveEdit(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
-    if (!editing || !userId || busyId) return;
+    if (!editing || !userId || busyId) {
+      return;
+    }
 
     const d = editing;
 
@@ -268,7 +332,11 @@ export default function LandlordDashboard() {
       !d.city.trim() ||
       !d.country.trim() ||
       !/^[A-Z]{3}$/.test(d.currency) ||
-      amounts.some((value) => !Number.isFinite(value) || value < 0) ||
+      amounts.some(
+        (value) =>
+          !Number.isFinite(value) ||
+          value < 0
+      ) ||
       amounts[3] <= 0 ||
       (d.endDate !== "" &&
         d.startDate !== "" &&
@@ -282,14 +350,37 @@ export default function LandlordDashboard() {
       return;
     }
 
+    // Harita konumu seçildiyse geçerli olmalı.
+    if (
+      d.coordinates &&
+      (
+        !Number.isFinite(d.coordinates.latitude) ||
+        !Number.isFinite(d.coordinates.longitude) ||
+        d.coordinates.latitude < -90 ||
+        d.coordinates.latitude > 90 ||
+        d.coordinates.longitude < -180 ||
+        d.coordinates.longitude > 180
+      )
+    ) {
+      setError(
+        tr
+          ? "Geçerli bir harita konumu seç."
+          : "Choose a valid map location."
+      );
+      return;
+    }
+
     setBusyId(d.id);
     setError("");
 
     try {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth } =
+        await supabase.auth.getUser();
 
       if (auth.user?.id !== userId) {
-        throw new Error("Oturum değişti. Tekrar giriş yap.");
+        throw new Error(
+          "Oturum değişti. Tekrar giriş yap."
+        );
       }
 
       const values = {
@@ -307,9 +398,18 @@ export default function LandlordDashboard() {
         room_type: d.roomType,
         available_from: d.startDate || null,
         available_until: d.endDate || null,
+
+        // Seçilen harita koordinatları
+        approximate_lat:
+          d.coordinates?.latitude ?? null,
+        approximate_lng:
+          d.coordinates?.longitude ?? null,
       };
 
-      const { data, error: updateError } = await supabase
+      const {
+        data,
+        error: updateError,
+      } = await supabase
         .from("rooms")
         .update(values)
         .eq("id", d.id)
@@ -318,11 +418,21 @@ export default function LandlordDashboard() {
         .single();
 
       if (updateError) throw updateError;
-      if (!data) throw new Error("İlan kaydedilemedi.");
+
+      if (!data) {
+        throw new Error(
+          "İlan kaydedilemedi."
+        );
+      }
 
       setListings((old) =>
         old.map((item) =>
-          item.id === d.id ? { ...item, ...values } : item
+          item.id === d.id
+            ? {
+                ...item,
+                ...values,
+              }
+            : item
         )
       );
 
@@ -330,8 +440,8 @@ export default function LandlordDashboard() {
 
       toast.success(
         tr
-          ? "İlan değişiklikleri kaydedildi."
-          : "Listing updated."
+          ? "İlan ve konumu kaydedildi."
+          : "Listing and location updated."
       );
     } catch (reason) {
       setError(
@@ -359,13 +469,19 @@ export default function LandlordDashboard() {
     setError("");
 
     try {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth } =
+        await supabase.auth.getUser();
 
       if (auth.user?.id !== userId) {
-        throw new Error("Oturum değişti. Tekrar giriş yap.");
+        throw new Error(
+          "Oturum değişti. Tekrar giriş yap."
+        );
       }
 
-      const { data, error: deleteError } = await supabase
+      const {
+        data,
+        error: deleteError,
+      } = await supabase
         .from("rooms")
         .delete()
         .eq("id", room.id)
@@ -374,32 +490,46 @@ export default function LandlordDashboard() {
         .single();
 
       if (deleteError) throw deleteError;
-      if (!data) throw new Error("İlan silinemedi.");
+
+      if (!data) {
+        throw new Error(
+          "İlan silinemedi."
+        );
+      }
 
       setListings((old) =>
-        old.filter((item) => item.id !== room.id)
+        old.filter(
+          (item) => item.id !== room.id
+        )
       );
 
       setEditing((old) =>
         old?.id === room.id ? null : old
       );
 
-      const paths = (room.room_images ?? [])
-        .map((image) => image.storage_path)
+      const paths = (
+        room.room_images ?? []
+      )
+        .map((image) =>
+          image.storage_path
+        )
         .filter((path) =>
-          path.startsWith(`${userId}/${room.id}/`)
+          path.startsWith(
+            `${userId}/${room.id}/`
+          )
         );
 
       if (paths.length > 0) {
-        const { error: storageError } = await supabase.storage
-          .from("room-images")
-          .remove(paths);
+        const { error: storageError } =
+          await supabase.storage
+            .from("room-images")
+            .remove(paths);
 
         if (storageError) {
           setError(
             tr
-              ? "İlan silindi; ancak bazı fotoğraflar Storage'da kaldı. Storage alanını kontrol et."
-              : "Listing deleted, but some photos could not be removed from Storage."
+              ? "İlan silindi; ancak bazı fotoğraflar Storage'da kaldı."
+              : "Listing deleted, but some photos could not be removed."
           );
         }
       }
@@ -420,15 +550,18 @@ export default function LandlordDashboard() {
     }
   }
 
-  const textField = (
+  function textField(
     key: keyof EditDraft,
     label: string,
     multiline = false
-  ) => {
+  ) {
     if (!editing) return null;
 
     const value = editing[key];
-    if (typeof value !== "string") return null;
+
+    if (typeof value !== "string") {
+      return null;
+    }
 
     return (
       <label className="block text-sm font-semibold">
@@ -442,7 +575,10 @@ export default function LandlordDashboard() {
             onChange={(event) =>
               setEditing((old) =>
                 old
-                  ? { ...old, [key]: event.target.value }
+                  ? {
+                      ...old,
+                      [key]: event.target.value,
+                    }
                   : old
               )
             }
@@ -454,7 +590,10 @@ export default function LandlordDashboard() {
             onChange={(event) =>
               setEditing((old) =>
                 old
-                  ? { ...old, [key]: event.target.value }
+                  ? {
+                      ...old,
+                      [key]: event.target.value,
+                    }
                   : old
               )
             }
@@ -462,7 +601,7 @@ export default function LandlordDashboard() {
         )}
       </label>
     );
-  };
+  }
 
   return (
     <section
@@ -483,7 +622,10 @@ export default function LandlordDashboard() {
           </p>
         </div>
 
-        <Link className={primary} href="/rooms/create">
+        <Link
+          className={primary}
+          href="/rooms/create"
+        >
           <ListingIcon name="plus" />
           {t("listRoom")}
         </Link>
@@ -497,18 +639,28 @@ export default function LandlordDashboard() {
               : "Sign in to manage your listings."}
           </p>
 
-          <Link href="/login" className={`${primary} mt-4`}>
-            {tr ? "Giriş yap" : "Sign in"}
+          <Link
+            href="/login"
+            className={`${primary} mt-4`}
+          >
+            {tr
+              ? "Giriş yap"
+              : "Sign in"}
           </Link>
         </div>
       ) : (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2">
             <article className="rounded-[14px] border border-[var(--rooma-line)] bg-[var(--rooma-surface)] p-4">
-              <ListingIcon name="home" size={20} />
+              <ListingIcon
+                name="home"
+                size={20}
+              />
 
               <h2 className="mt-2 text-sm font-semibold">
-                {tr ? "Benim ilanlarım" : "My listings"}
+                {tr
+                  ? "Benim ilanlarım"
+                  : "My listings"}
               </h2>
 
               <p className="mt-2 text-2xl font-semibold tabular-nums">
@@ -523,7 +675,10 @@ export default function LandlordDashboard() {
             </article>
 
             <article className="rounded-[14px] border border-[var(--rooma-line)] bg-[var(--rooma-surface)] p-4">
-              <ListingIcon name="wallet" size={20} />
+              <ListingIcon
+                name="wallet"
+                size={20}
+              />
 
               <h2 className="mt-2 text-sm font-semibold">
                 {c.totalRent}
@@ -531,7 +686,10 @@ export default function LandlordDashboard() {
 
               <p className="mt-2 break-words text-2xl font-semibold">
                 {sameCurrency
-                  ? price(combinedRent, published[0]?.currency)
+                  ? price(
+                      combinedRent,
+                      published[0]?.currency
+                    )
                   : "—"}
               </p>
 
@@ -546,8 +704,10 @@ export default function LandlordDashboard() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-bold">
               {t("listings")}{" "}
+
               <bdi className="text-base text-[#666E61]">
-                {visible.length}/{listings.length}
+                {visible.length}/
+                {listings.length}
               </bdi>
             </h2>
 
@@ -559,7 +719,9 @@ export default function LandlordDashboard() {
                 placeholder={t("search")}
                 value={query}
                 onChange={(event) =>
-                  setQuery(event.target.value)
+                  setQuery(
+                    event.target.value
+                  )
                 }
                 className="min-w-0 bg-transparent text-sm outline-none"
               />
@@ -635,12 +797,17 @@ export default function LandlordDashboard() {
                     </h3>
 
                     <p className="mt-2 text-sm text-[#666E61]">
-                      {room.neighbourhood}, {room.city} ·{" "}
+                      {room.neighbourhood},{" "}
+                      {room.city} ·{" "}
                       {room.size_sqm} m²
                     </p>
 
                     <p className="mt-3 text-xl font-semibold">
-                      {price(room.rent, room.currency)}{" "}
+                      {price(
+                        room.rent,
+                        room.currency
+                      )}{" "}
+
                       <span className="text-xs font-normal text-[#666E61]">
                         {t("monthRent")}
                       </span>
@@ -653,7 +820,10 @@ export default function LandlordDashboard() {
                         href={`/rooms/${room.id}`}
                         className={action}
                       >
-                        <ListingIcon name="view" size={17} />
+                        <ListingIcon
+                          name="view"
+                          size={17}
+                        />
                         {c.view}
                       </Link>
                     )}
@@ -663,11 +833,16 @@ export default function LandlordDashboard() {
                       disabled={busyId !== null}
                       className={action}
                       onClick={() => {
-                        setEditing(makeDraft(room));
+                        setEditing(
+                          makeDraft(room)
+                        );
                         setError("");
                       }}
                     >
-                      <ListingIcon name="edit" size={17} />
+                      <ListingIcon
+                        name="edit"
+                        size={17}
+                      />
                       {c.edit}
                     </button>
 
@@ -675,7 +850,11 @@ export default function LandlordDashboard() {
                       type="button"
                       disabled={busyId !== null}
                       className={action}
-                      onClick={() => void changeStatus(room)}
+                      onClick={() =>
+                        void changeStatus(
+                          room
+                        )
+                      }
                     >
                       {room.status === "published"
                         ? tr
@@ -690,10 +869,19 @@ export default function LandlordDashboard() {
                       type="button"
                       disabled={busyId !== null}
                       className={`${action} text-red-700`}
-                      onClick={() => void deleteRoom(room)}
+                      onClick={() =>
+                        void deleteRoom(
+                          room
+                        )
+                      }
                     >
-                      <ListingIcon name="trash" size={17} />
-                      {tr ? "Kalıcı sil" : "Delete"}
+                      <ListingIcon
+                        name="trash"
+                        size={17}
+                      />
+                      {tr
+                        ? "Kalıcı sil"
+                        : "Delete"}
                     </button>
                   </div>
                 </div>
@@ -704,24 +892,58 @@ export default function LandlordDashboard() {
                     className="mt-5 space-y-4 rounded-[16px] border border-[#D5D8CB] bg-[#FAF7F2] p-5"
                   >
                     <h4 className="text-lg font-bold">
-                      {tr ? "İlanı düzenle" : "Edit listing"}
+                      {tr
+                        ? "İlanı düzenle"
+                        : "Edit listing"}
                     </h4>
 
                     <div className="grid gap-4 sm:grid-cols-2">
-                      {textField("title", c.title)}
-                      {textField("neighbourhood", c.neighbourhood)}
-                      {textField("city", c.city)}
-                      {textField("country", c.country)}
+                      {textField(
+                        "title",
+                        c.title
+                      )}
+
+                      {textField(
+                        "neighbourhood",
+                        c.neighbourhood
+                      )}
+
+                      {textField(
+                        "city",
+                        c.city
+                      )}
+
+                      {textField(
+                        "country",
+                        c.country
+                      )}
+
                       {textField(
                         "currency",
                         tr
                           ? "Para birimi (TRY, EUR...)"
                           : "Currency (TRY, EUR...)"
                       )}
-                      {textField("rent", c.rent)}
-                      {textField("utilities", c.utilities)}
-                      {textField("deposit", c.deposit)}
-                      {textField("size", c.size)}
+
+                      {textField(
+                        "rent",
+                        c.rent
+                      )}
+
+                      {textField(
+                        "utilities",
+                        c.utilities
+                      )}
+
+                      {textField(
+                        "deposit",
+                        c.deposit
+                      )}
+
+                      {textField(
+                        "size",
+                        c.size
+                      )}
 
                       <label className="block text-sm font-semibold">
                         {c.roomType}
@@ -734,7 +956,8 @@ export default function LandlordDashboard() {
                               old
                                 ? {
                                     ...old,
-                                    roomType: event.target.value,
+                                    roomType:
+                                      event.target.value,
                                   }
                                 : old
                             )
@@ -743,14 +966,19 @@ export default function LandlordDashboard() {
                           <option value="private">
                             {c.private}
                           </option>
+
                           <option value="shared">
                             {c.shared}
                           </option>
+
                           <option value="studio">
                             {c.studio}
                           </option>
+
                           <option value="entire">
-                            {tr ? "Tüm ev" : "Entire home"}
+                            {tr
+                              ? "Tüm ev"
+                              : "Entire home"}
                           </option>
                         </select>
                       </label>
@@ -765,7 +993,8 @@ export default function LandlordDashboard() {
                               old
                                 ? {
                                     ...old,
-                                    furnished: event.target.checked,
+                                    furnished:
+                                      event.target.checked,
                                   }
                                 : old
                             )
@@ -787,7 +1016,8 @@ export default function LandlordDashboard() {
                               old
                                 ? {
                                     ...old,
-                                    startDate: event.target.value,
+                                    startDate:
+                                      event.target.value,
                                   }
                                 : old
                             )
@@ -807,13 +1037,54 @@ export default function LandlordDashboard() {
                               old
                                 ? {
                                     ...old,
-                                    endDate: event.target.value,
+                                    endDate:
+                                      event.target.value,
                                   }
                                 : old
                             )
                           }
                         />
                       </label>
+                    </div>
+
+                    {/* Yeni konum düzenleme bölümü */}
+                    <div className="space-y-3 rounded-2xl border border-[#D5D8CB] bg-white p-4">
+                      <h5 className="font-bold">
+                        {tr
+                          ? "Haritada yaklaşık konum"
+                          : "Approximate map location"}
+                      </h5>
+
+                      <p className="text-sm text-[#666E61]">
+                        {tr
+                          ? "İlanı haritada göstermek için bölgeye tıkla. Tam adresi değil, yaklaşık konumu seç."
+                          : "Click a nearby area to show the listing on the map; do not select the exact address."}
+                      </p>
+
+                      <ListingLocationMap
+                        key={editing.id}
+                        value={editing.coordinates}
+                        onChange={(point) =>
+                          setEditing((old) =>
+                            old
+                              ? {
+                                  ...old,
+                                  coordinates: point,
+                                }
+                              : old
+                          )
+                        }
+                      />
+
+                      <p className="text-sm font-semibold text-[#527118]">
+                        {editing.coordinates
+                          ? tr
+                            ? "Konum seçildi ✓"
+                            : "Location selected ✓"
+                          : tr
+                            ? "Konum seçilmedi"
+                            : "No location selected"}
+                      </p>
                     </div>
 
                     {textField(
@@ -824,8 +1095,8 @@ export default function LandlordDashboard() {
 
                     <p className="text-xs text-[#666E61]">
                       {tr
-                        ? "Fotoğraf değiştirmeyi bir sonraki adımda ekleyeceğiz. Mevcut fotoğraflar korunur."
-                        : "Photo editing will be added next. Existing photos are preserved."}
+                        ? "Fotoğraflar mevcut haliyle korunur. Fotoğraf düzenleme bu aşamada değiştirilmedi."
+                        : "Existing photos are preserved. Photo editing is not changed in this step."}
                     </p>
 
                     <div className="flex flex-wrap gap-2">
@@ -844,7 +1115,9 @@ export default function LandlordDashboard() {
                       <button
                         className={action}
                         type="button"
-                        onClick={() => setEditing(null)}
+                        onClick={() =>
+                          setEditing(null)
+                        }
                       >
                         {c.cancel}
                       </button>
@@ -855,31 +1128,36 @@ export default function LandlordDashboard() {
             ))}
           </div>
 
-          {!loading && userId && visible.length === 0 && (
-            <div className="rounded-[16px] border border-[#D5D8CB] bg-white p-8 text-center">
-              <p className="text-lg font-bold">
-                {listings.length
-                  ? t("noRoomMatch")
-                  : c.empty}
-              </p>
+          {!loading &&
+            userId &&
+            visible.length === 0 && (
+              <div className="rounded-[16px] border border-[#D5D8CB] bg-white p-8 text-center">
+                <p className="text-lg font-bold">
+                  {listings.length
+                    ? t("noRoomMatch")
+                    : c.empty}
+                </p>
 
-              {listings.length ? (
-                <button
-                  className={`${action} mt-4`}
-                  onClick={() => setQuery("")}
-                >
-                  {t("clearFilters")}
-                </button>
-              ) : (
-                <Link
-                  href="/rooms/create"
-                  className={`${primary} mt-4`}
-                >
-                  {t("listRoom")}
-                </Link>
-              )}
-            </div>
-          )}
+                {listings.length ? (
+                  <button
+                    type="button"
+                    className={`${action} mt-4`}
+                    onClick={() =>
+                      setQuery("")
+                    }
+                  >
+                    {t("clearFilters")}
+                  </button>
+                ) : (
+                  <Link
+                    href="/rooms/create"
+                    className={`${primary} mt-4`}
+                  >
+                    {t("listRoom")}
+                  </Link>
+                )}
+              </div>
+            )}
         </>
       )}
     </section>

@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import "leaflet/dist/leaflet.css";
 
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";

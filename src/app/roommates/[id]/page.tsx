@@ -3,20 +3,21 @@ import { notFound } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import RoommateDetail from "@/components/roommates/RoommateDetail";
-import { roommates } from "@/data/roommates";
+import { getDemoRoommates } from "@/lib/supabase/demoData";
 
 export const metadata: Metadata = {
   title: "Roommate Profile | ROOMA",
   description: "Compare student lifestyle preferences in Istanbul.",
 };
 
-export function generateStaticParams() {
-  return roommates.map((roommate) => ({ id: String(roommate.id) }));
-}
+// Next.js 16 Cache Components: resolve route params before rendering.
+export const instant = false;
 
 export default async function RoommateDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const roommate = roommates.find((item) => String(item.id) === id);
+  if (!/^\d+$/.test(id)) notFound();
+  const roommates = await getDemoRoommates();
+  const roommate = roommates.find((person) => String(person.id) === id);
   if (!roommate) notFound();
   return (
     <>

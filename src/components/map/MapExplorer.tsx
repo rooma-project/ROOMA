@@ -1,5 +1,5 @@
 "use client";
-import { localizeRoomTitle, localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
+import { localizeRoomTitle, localizedNumber } from "@/lib/sampleContentCopy";
 
 import { useLanguage } from "@/lib/useLanguage";
 import { exploreCopy } from "@/lib/exploreCopy";
@@ -10,14 +10,17 @@ import { sampleMarket } from "@/lib/markets";
 import CompareButton from "@/components/rooms/CompareButton";
 import { RegionGate } from "@/components/ui/RegionSelector";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 
 import type { RoomFilters } from "@/components/home/SearchBar";
 import MobileRoomFilters from "@/components/ui/MobileRoomFilters";
-import { mapRooms } from "@/data/mapRooms";
+import type { MapRoom } from "@/data/mapRooms";
+import { getPublishedRooms } from "@/lib/supabase/rooms";
+import { getRoomMapPositions } from "@/lib/supabase/demoData";
+import { favoriteRoomDisplayId } from "@/lib/useFavorites";
 import FavoriteButton from "@/components/rooms/FavoriteButton";
 const RoomMap = dynamic(() => import("./RoomMap"), {
   ssr: false,
@@ -147,10 +150,55 @@ function MapExplorerContent() {
   const points = getPulsePoints(activeMarket.id);
   const visiblePoints = points.filter(point => layers.includes(point.category));
   const campus = points.find(point => point.id === campusId && point.category === "campus");
-  function selectRoom(id:number) { setSelectedPointId(null); setSelectedRoomId(id); }
+  function selectRoom(id:number|string) { setSelectedPointId(null); setSelectedRoomId(id); }
   function selectPoint(id:string) { setSelectedRoomId(null); setSelectedPointId(id); }
   const [filters, setFilters] = useState<RoomFilters>(initialFilters);
-  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
+  const [selectedRoomId, setSelectedRoomId] = useState<number | string | null>(null);
+  const [mapRooms, setMapRooms] = useState<MapRoom[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [roomsError, setRoomsError] = useState("");
+  useEffect(() => {
+    let active = true;
+    Promise.all([getPublishedRooms(), getRoomMapPositions()])
+      .then(([published, positions]) => {
+        if (!active) return;
+        const locations = new Map(positions.map((p) => [p.roomId, p]));
+        const mapped: MapRoom[] = published.flatMap((room) => {
+          const point = locations.get(room.id);
+          if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return [];
+          return [{
+            id: room.isDemo ? favoriteRoomDisplayId(room.id) : room.id,
+            title: room.title.replace(/^ÖRNEK\s*-\s*/i, ""),
+            location: room.location,
+            price: room.rent,
+            size: room.size,
+            furnished: room.furnished,
+            image: room.imageUrl ?? "/images/main3.webp",
+            description: room.description,
+            deposit: room.deposit,
+            utilities: room.utilities,
+            amenities: room.amenities,
+            currency: room.currency,
+            isDemo: room.isDemo,
+            latitude: point.latitude,
+            longitude: point.longitude,
+          }];
+        });
+        setMapRooms(mapped);
+      })
+      .catch((reason:unknown) => {
+        if (active) setRoomsError(reason instanceof Error ? reason.message : "Harita ilanları yüklenemedi.");
+      })
+      .finally(() => { if (active) setRoomsLoading(false); });
+    return () => { active = false; };
+  }, []);
+  const roomTitle = (room: MapRoom) => localizeRoomTitle(locale, {
+    id: typeof room.id === "number" ? room.id : -1, title: room.title,
+  });
+  const money = (amount: number, currency = "TRY") => {
+    try { return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount); }
+    catch { return `${currency} ${amount}`; }
+  };
 
   const invalidFilters =
     [filters.minPrice, filters.maxPrice, filters.minSize].some(
@@ -181,7 +229,7 @@ function MapExplorerContent() {
         default: return 0;
       }
     });
-  }, [filters, invalidFilters]);
+  }, [filters, invalidFilters, mapRooms]);
 
   function changeFilters(next: RoomFilters) {
     setFilters(next);
@@ -207,6 +255,8 @@ function MapExplorerContent() {
 
       <MobileRoomFilters filters={filters} onChange={changeFilters} onReset={resetFilters} />
       <p className="mt-3 text-xs text-muted">{c.rentNote}</p>
+      {roomsLoading&&<p role="status" className="mt-3 text-sm text-[#666E61]">{locale==="tr"?"Haritadaki ilanlar yükleniyor...":"Loading map listings..."}</p>}
+      {roomsError&&<p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{roomsError}</p>}
 
       <section className="my-6 rounded-[28px] border border-[#D5D8CB] bg-white p-4 shadow-sm sm:p-6" aria-label={c.layers}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold tracking-widest text-[#666E61]">{t("discover")}</p><h2 className="mt-1 flex items-center gap-2 text-xl font-bold"><PulseIcon name="layers" />{c.layers}</h2></div><span className="rounded-full bg-[#FAF7F2] px-3 py-2 text-xs font-semibold">{t("demo")}</span></div>
@@ -250,16 +300,16 @@ function MapExplorerContent() {
             return (
               <article key={room.id} className={`rounded-[26px] border bg-white p-4 transition-colors motion-reduce:transition-none ${isSelected ? "border-foreground ring-1 ring-inset ring-foreground" : "border-border"}`}>
                 <div className="relative aspect-[16/9] overflow-hidden rounded-2xl">
-                  <Image src={room.image} alt={localizeRoomTitle(locale, room)} fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover" />
+                  <Image src={room.image} alt={roomTitle(room)} fill sizes="(max-width: 1024px) 100vw, 40vw" unoptimized={room.image.startsWith("https://")} className="object-cover" />
                   <span className="absolute left-3 top-3 rounded-full bg-[#D4F65A] px-3 py-2 text-xs font-bold">
-                    {localizedPrice(locale, room.price)} {t("monthRent")}
+                    {money(room.price, room.currency)} {t("monthRent")}
                   </span>
                 </div>
                 <div className="pt-5">
-                  <h2 className="text-2xl font-black tracking-tight">{localizeRoomTitle(locale, room)}</h2>
+                  <h2 className="text-2xl font-black tracking-tight">{roomTitle(room)}</h2>
                   <p className="mt-2 text-sm text-muted">{room.location} · {localizedNumber(locale, room.size)} m²</p>
                   <p className="mt-2 text-sm text-muted">{room.furnished ? t("furnished") : t("unfurnished")}</p>
-                  <p className="mt-2 text-sm font-bold">{t("estimatedTotal")}:  {localizedPrice(locale, room.price + room.utilities)}</p>
+                  <p className="mt-2 text-sm font-bold">{t("estimatedTotal")}:  {money(room.price + room.utilities, room.currency)}</p>
                   {campus && <p className="mt-3 flex items-center gap-2 rounded-xl bg-[#DCD6FA] p-3 text-xs font-semibold"><PulseIcon name="campus" className="h-4 w-4" />{pointName(campus)}: {straightLineKm(room,campus).toLocaleString(locale,{maximumFractionDigits:1})} km · {c.distance}</p>}
                   <div className="mt-5 flex flex-wrap gap-2">
                     <button type="button" aria-pressed={isSelected} onClick={() => {setShowRooms(true); selectRoom(room.id);}} className={`inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition-colors motion-reduce:transition-none ${isSelected ? "bg-[#202820] text-white" : "bg-[#D4F65A] hover:bg-[#202820] hover:text-white"}`}>
@@ -288,7 +338,7 @@ function MapExplorerContent() {
         </div>
       </div>
       <p className="mt-6 text-xs text-muted">
-        {c.fictional} {t("roomIntro")}
+        {t("roomIntro")}
       </p>
     </section>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { conversations, type Conversation, type DemoMessage } from "@/data/messages";
+import type { Conversation, DemoMessage } from "@/data/messages";
 import { useMessages } from "@/lib/useMessages";
 import { useLanguage } from "@/lib/useLanguage";
 import { getLanguageInfo } from "@/lib/i18n";
@@ -87,7 +87,7 @@ function ChatPanel({conversation,history,send,copy,locale,messagesLabel,demoLabe
 }
 
 export default function MessageCenter({selectedId}:{selectedId?:string}) {
-  const {messages,sendMessage,markRead}=useMessages();
+  const {conversations,messages,sendMessage,markRead,loading,error}=useMessages();
   const {locale,dir,t}=useLanguage();
   const localeTag=getLanguageInfo(locale).locale;
   const copy=chatCopy(locale);
@@ -107,6 +107,8 @@ export default function MessageCenter({selectedId}:{selectedId?:string}) {
       <div className="min-w-0 flex-1"><p className="mb-3 text-xs font-semibold text-[#D4F65A]">ROOMA / {t("messages")}</p><h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{copy.headline}</h1><p className="mt-3 max-w-xl text-sm text-[#D0D8CB]">{copy.intro}</p></div>
       <div className="hidden h-24 w-24 shrink-0 rotate-[-7deg] place-items-center rounded-[30px] bg-[#DCD6FA] text-[#202820] sm:grid"><Icon name="chat" size={48}/></div>
     </div>
+    {loading&&<p role="status" className="mb-4 rounded-2xl bg-[#FAF7F2] p-3 text-sm">{locale==="tr"?"Demo sohbetler yükleniyor...":"Loading demo conversations..."}</p>}
+    {error&&<p role="alert" className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <div role="note" className="mb-4 flex items-start gap-2 rounded-2xl bg-[#EAE3CF] p-3 text-xs leading-relaxed"><Icon name="info" size={17}/><p>{copy.notice}</p></div>
     <div className="rooma-chat-shell grid min-w-0 rounded-[26px] border border-[#D5D8CB] bg-white shadow-[0_12px_40px_#2028200D] lg:overflow-hidden lg:grid-cols-[minmax(270px,1fr)_minmax(0,2fr)]">
       <aside className={`${selected?"hidden lg:flex":"flex"} min-w-0 flex-col lg:h-[680px] lg:border-e lg:border-[#D5D8CB]`}>
