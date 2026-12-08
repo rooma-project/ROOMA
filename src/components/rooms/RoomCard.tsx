@@ -3,13 +3,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
+
 import type { Room } from "@/data/rooms";
+
 import { useLanguage } from "@/lib/useLanguage";
+
 import {
   localizeRoomTitle,
   localizedNumber,
   localizedPrice,
 } from "@/lib/sampleContentCopy";
+
 import FavoriteButton from "@/components/rooms/FavoriteButton";
 import CompareButton from "@/components/rooms/CompareButton";
 import CollectionPicker from "@/components/rooms/CollectionPicker";
@@ -25,134 +29,163 @@ export default function RoomCard({
 }: {
   room: CardRoom;
 }) {
-  const { locale, t, arrow } = useLanguage();
+  const { locale, dir, t } = useLanguage();
+
+  const isDemo =
+    room.isDemo ??
+    (typeof room.id === "number");
 
   const title =
-    typeof room.id === "number"
+    isDemo && typeof room.id === "number"
       ? localizeRoomTitle(locale, {
           id: room.id,
           title: room.title,
         })
       : room.title;
 
+  const href = `/rooms/${room.id}`;
+
+  const image =
+    room.image || "/images/main3.webp";
+
   function formatRoomPrice(amount: number) {
-    if (
-      room.currency &&
-      room.currency !== "TRY"
-    ) {
-      return new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: room.currency,
-      }).format(amount);
+    const currency = room.currency || "TRY";
+
+    if (currency === "TRY") {
+      return localizedPrice(locale, amount);
     }
 
-    return localizedPrice(locale, amount);
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        maximumFractionDigits: 2,
+      }).format(amount);
+    } catch {
+      return `${currency} ${localizedNumber(
+        locale,
+        amount
+      )}`;
+    }
   }
 
   return (
     <article
       lang={locale}
-      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[26px] border border-[#d5d8cb] bg-white text-[#202820] shadow-[0_5px_20px_#2028200a] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_16px_32px_#20282015] motion-reduce:transform-none motion-reduce:transition-none"
+      dir={dir}
+      className="flex min-w-0 flex-col gap-3 text-[var(--rooma-ink)]"
     >
-      <Link
-        href={`/rooms/${room.id}`}
-        className="relative block aspect-[4/3] overflow-hidden bg-[#FAF7F2]"
-        aria-label={t("viewRoom", { title })}
-      >
-        <Image
-          src={room.image}
-          alt={title}
-          width={640}
-          height={480}
-          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          unoptimized={room.image.startsWith("https://")}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+      {/* İlan fotoğrafı */}
+
+      <div className="relative isolate aspect-[4/3] rounded-[14px] bg-[var(--rooma-raised)]">
+        <Link
+          href={href}
+          aria-label={t("viewRoom", { title })}
+          className="absolute inset-0 overflow-hidden rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <Image
+            src={image}
+            alt={title}
+            fill
+            unoptimized={
+              image.startsWith("https://") ||
+              image.startsWith("http://")
+            }
+            sizes="(max-width: 599px) 92vw, (max-width: 1023px) 45vw, (max-width: 1440px) 30vw, 430px"
+            className="object-cover"
+          />
+        </Link>
+
+        {/* Supabase favori sistemi */}
+
+        <FavoriteButton
+          roomId={room.id}
+          compact
+          className="absolute end-2 top-2 z-10 max-w-[calc(100%-16px)] [&_button]:ms-auto [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-full [&_button]:p-0 [&_[role=alert]]:rounded-lg [&_[role=alert]]:bg-[var(--rooma-surface)] [&_[role=alert]]:p-2"
         />
+      </div>
 
-        {room.isDemo !== false && (
-          <span className="absolute start-3 top-3 rounded-full bg-white px-3 py-2 text-xs font-semibold shadow-sm">
-            {t("sampleListing")}
-          </span>
-        )}
-      </Link>
+      {/* İlan bilgileri */}
 
-      <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#666E61]">
-          {room.location}
-        </p>
+      <div className="grid min-w-0 gap-1 px-0.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+          <p className="break-words text-sm font-medium">
+            <bdi>{room.location}</bdi>
+          </p>
 
-        <h3 className="text-xl font-bold leading-tight tracking-tight">
+          {isDemo && (
+            <span className="text-xs text-[var(--rooma-muted)]">
+              {t("sampleListing")}
+            </span>
+          )}
+        </div>
+
+        {/* İlan başlığı */}
+
+        <h3 className="break-words text-base font-semibold leading-snug">
           <Link
-            href={`/rooms/${room.id}`}
-            className="hover:underline"
+            href={href}
+            className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {title}
           </Link>
         </h3>
 
-        <div className="flex flex-wrap gap-2 text-xs text-[#424c3f]">
-          <span className="rounded-full bg-[#FAF7F2] px-3 py-2">
+        {/* Eşya durumu ve metrekare */}
+
+        <p className="text-sm text-[var(--rooma-muted)]">
+          {t(
+            room.furnished
+              ? "furnished"
+              : "unfurnished"
+          )}
+
+          {" · "}
+
+          <bdi>
             {localizedNumber(locale, room.size)} m²
-          </span>
+          </bdi>
+        </p>
 
-          <span className="rounded-full bg-[#FAF7F2] px-3 py-2">
-            {t(
-              room.furnished
-                ? "furnished"
-                : "unfurnished"
-            )}
-          </span>
-        </div>
+        {/* Aylık kira */}
 
-        <div className="mt-auto border-t border-[#d5d8cb] pt-4">
-          <p className="flex flex-wrap items-baseline gap-2">
-            <strong
-              dir="ltr"
-              className="text-3xl tracking-tight"
-            >
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          <strong className="text-lg font-semibold">
+            <bdi>
               {formatRoomPrice(room.price)}
-            </strong>
+            </bdi>
+          </strong>
 
-            <span className="text-xs text-[#666E61]">
-              {t("monthRent")}
-            </span>
-          </p>
+          <span className="text-xs text-[var(--rooma-muted)]">
+            {t("monthRent")}
+          </span>
+        </p>
 
-          <p className="mt-2 flex flex-wrap justify-between gap-1 text-sm text-[#666E61]">
-            {t("estimatedTotal")}
+        {/* Kira ve faturaların toplamı */}
 
-            <strong
-              dir="ltr"
-              className="text-[#202820]"
-            >
-              {formatRoomPrice(
-                room.price + room.utilities
-              )}
-            </strong>
-          </p>
+        <p className="text-sm text-[var(--rooma-muted)]">
+          {t("estimatedTotal")}{" "}
 
-          <Link
-            href={`/rooms/${room.id}`}
-            className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#D4F65A] px-4 py-3 text-center text-sm font-bold transition-colors hover:bg-[#202820] hover:text-white"
-          >
-            {t("exploreSpace")} {arrow}
-          </Link>
+          <bdi>
+            {formatRoomPrice(
+              room.price + room.utilities
+            )}
+          </bdi>
+        </p>
 
-          <FavoriteButton
-            roomId={room.id}
-            className="mt-2 [&_button]:min-h-12 [&_button]:rounded-full"
-          />
+        {/* Supabase karşılaştırma sistemi */}
 
-          <CollectionPicker
-            roomId={room.id}
-            className="mt-2"
-          />
+        <CompareButton
+          roomId={room.id}
+          className="mt-1 justify-items-start [&_button]:w-auto [&_button]:rounded-[10px] [&_button]:px-3 [&_button]:text-xs [&_a]:min-h-11 [&_a]:inline-flex [&_a]:items-center"
+        />
 
-          <CompareButton
-            roomId={room.id}
-            className="mt-2"
-          />
-        </div>
+        {/* Supabase koleksiyon sistemi */}
+
+        <CollectionPicker
+          roomId={room.id}
+          className="mt-1 [&>button]:min-h-11 [&>button]:w-auto [&>button]:rounded-[10px] [&>button]:border-[var(--rooma-line)] [&>button]:bg-[var(--rooma-surface)] [&>button]:px-3 [&>button]:text-xs [&>button]:text-[var(--rooma-ink)] [&>button]:hover:bg-[var(--rooma-raised)]"
+        />
       </div>
     </article>
   );

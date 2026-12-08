@@ -1,9 +1,9 @@
 export const motion = {
-  quick: 140,
-  enter: 240,
-  reorder: 320,
-  stagger: 45,
-  maxStagger: 180,
+  quick: 120,
+  enter: 180,
+  reorder: 180,
+  stagger: 0,
+  maxStagger: 0,
   ease: "cubic-bezier(.2,.8,.2,1)",
 } as const;
 

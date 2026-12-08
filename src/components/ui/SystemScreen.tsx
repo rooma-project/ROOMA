@@ -10,16 +10,16 @@ import { systemStudioCopy } from "@/lib/systemStudioCopy";
 const styles = `
 .rs-studio{--rs-paper:var(--rooma-system-paper,#faf7f2);--rs-ink:var(--rooma-system-ink,#202820);--rs-card:var(--rooma-system-card,#fff);--rs-muted:var(--rooma-system-muted,#666e61);--rs-line:var(--rooma-system-line,#d5d8cb);color:var(--rs-ink);background:var(--rs-paper)}
 .rs-stage{--rs-sky:#e4edf0;--rs-ground:#d1d7bc;--rs-skyline:#c4d3d6;--rs-window:#f7f4dc;--rs-stage-ink:#202820;background:var(--rs-sky);color:var(--rs-stage-ink);transition:background .45s,color .45s;isolation:isolate}
-.rs-stage[data-night=true]{--rs-sky:#172827;--rs-ground:#30463b;--rs-skyline:#294442;--rs-window:#ffe39b;--rs-stage-ink:#f7f3e8}
+.rs-stage[data-night=true]{--rs-sky:#25252B;--rs-ground:#44434A;--rs-skyline:#383840;--rs-window:#ffe39b;--rs-stage-ink:#f7f3e8}
 .rs-skyline{color:var(--rs-skyline)}.rs-ground{background:var(--rs-ground)}.rs-window{fill:var(--rs-window);transition:fill .4s}.rs-stage[data-night=true] .rs-star{opacity:1}.rs-star{opacity:0;transition:opacity .4s}
-.rs-house{transition:transform .28s cubic-bezier(.2,.8,.2,1);transform-origin:bottom center}.rs-door{transform-box:fill-box;transform-origin:left center;transition:transform .42s cubic-bezier(.2,.8,.2,1)}.rs-door-glow{opacity:0;transition:opacity .3s}.rs-doorlink:hover .rs-house,.rs-doorlink:focus-visible .rs-house{transform:translateY(-7px)}.rs-doorlink:hover .rs-door,.rs-doorlink:focus-visible .rs-door{transform:scaleX(.25) skewY(-7deg)}.rs-doorlink:hover .rs-door-glow,.rs-doorlink:focus-visible .rs-door-glow{opacity:1}.rs-doorlink:hover .rs-route,.rs-doorlink:focus-visible .rs-route{background:#d4f65a;color:#202820}.rs-route{transition:background .2s,color .2s;overflow-wrap:anywhere}
+.rs-house{transition:transform .28s cubic-bezier(.2,.8,.2,1);transform-origin:bottom center}.rs-door{transform-box:fill-box;transform-origin:left center;transition:transform .42s cubic-bezier(.2,.8,.2,1)}.rs-door-glow{opacity:0;transition:opacity .3s}.rs-doorlink:hover .rs-house,.rs-doorlink:focus-visible .rs-house{transform:translateY(-3px)}.rs-doorlink:hover .rs-door,.rs-doorlink:focus-visible .rs-door{transform:scaleX(.25) skewY(-7deg)}.rs-doorlink:hover .rs-door-glow,.rs-doorlink:focus-visible .rs-door-glow{opacity:1}.rs-doorlink:hover .rs-route,.rs-doorlink:focus-visible .rs-route{background:#c8e66b;color:#202820}.rs-route{transition:background .2s,color .2s;overflow-wrap:anywhere}
 .rs-cloud{animation:rs-drift 4s ease-in-out 1 alternate both}.rs-bob{animation:rs-bob 2.8s ease-in-out 1 both}.rs-spark{transform-box:fill-box;transform-origin:center;animation:rs-spark 2.5s ease-in-out 1 both}.rs-box{transform-box:fill-box;transform-origin:center;animation:rs-box 2s cubic-bezier(.2,.8,.2,1) infinite}.rs-box:nth-of-type(2){animation-delay:.2s}.rs-box:nth-of-type(3){animation-delay:.4s}.rs-track{stroke-dasharray:12 14;animation:rs-track 1.8s linear infinite}.rs-loading-line{animation:rs-indeterminate 2s ease-in-out infinite}.rs-shimmer{position:relative;overflow:hidden}.rs-shimmer::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.46),transparent);transform:translateX(-100%);animation:rs-shimmer 2s ease-in-out infinite}
 @keyframes rs-drift{to{transform:translateX(22px)}}@keyframes rs-bob{50%{transform:translateY(-9px)}}@keyframes rs-spark{50%{transform:rotate(25deg) scale(.8);opacity:.45}}@keyframes rs-box{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}@keyframes rs-track{to{stroke-dashoffset:-52}}@keyframes rs-indeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}@keyframes rs-shimmer{to{transform:translateX(100%)}}
 .rs-focus:focus-visible{outline:3px solid currentColor;outline-offset:4px}.rs-studio button,.rs-studio a{-webkit-tap-highlight-color:transparent}.rs-stage .rs-scene-toggle:focus-visible{outline:3px solid var(--rs-stage-ink);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.rs-studio *,.rs-studio *::before,.rs-studio *::after{animation:none!important;transition:none!important}.rs-loading-line{transform:translateX(60%)}.rs-doorlink:hover .rs-house,.rs-doorlink:focus-visible .rs-house{transform:none}}
 `;
 
-const action = "rs-focus rooma-motion-press inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold";
+const action = "rs-focus rooma-motion-press inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] px-6 py-3 text-sm font-bold";
 function Glyph({ name, className = "size-5" }: { name: "home" | "room" | "people" | "sun" | "moon" | "retry" | "wifi"; className?: string }) {
   return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
     {name === "home" && <path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>}
@@ -61,7 +61,7 @@ function Street() {
     { digit: "0", color: "#d4f65a", href: "/rooms", label: t("backToExplore"), icon: "room", variant: 1 },
     { digit: "4", color: "#f5b39b", href: "/roommates", label: t("roommates"), icon: "people", variant: 2 },
   ] as const;
-  return <section aria-label={invitation} className="rs-stage relative overflow-hidden rounded-[32px] border border-black/10 px-3 pb-4 pt-5 sm:px-8 sm:pb-7 sm:pt-7" data-night={night}>
+  return <section aria-label={invitation} className="rs-stage relative overflow-hidden rounded-[16px] border border-black/10 px-3 pb-4 pt-5 sm:px-8 sm:pb-7 sm:pt-7" data-night={night}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <svg viewBox="0 0 1000 450" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full">
         <g className="rs-cloud" fill={night?"#304846":"#fff"} opacity=".68"><path d="M40 100h150a23 23 0 0 0-18-25 35 35 0 0 0-65-8 28 28 0 0 0-43 12 22 22 0 0 0-24 21Z"/><path d="M680 79h165a24 24 0 0 0-25-21 36 36 0 0 0-67-3 31 31 0 0 0-44 5 26 26 0 0 0-29 19Z"/></g>
@@ -86,7 +86,7 @@ function Street() {
 }
 
 function RepairArt() {
-  return <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden rounded-[30px] bg-[#202820] p-5 sm:p-8">
+  return <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden rounded-[16px] bg-[#242424] p-5 sm:p-8">
     <svg aria-hidden="true" viewBox="0 0 480 330" className="w-full max-w-[480px]" fill="none">
       <defs><pattern id="rs-repair-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" stroke="#82917c" strokeOpacity=".18"/></pattern></defs>
       <rect width="480" height="330" rx="24" fill="url(#rs-repair-grid)"/>
@@ -112,7 +112,7 @@ function Recovery({reset}: {reset?:()=>void}) {
   const c=screenCopy[locale];
   const [, , , , repair, offline]=systemStudioCopy[locale];
   const online=useSyncExternalStore(subscribeConnection,onlineSnapshot,onlineServerSnapshot);
-  return <section className="grid gap-5 rounded-[34px] border border-[var(--rs-line)] bg-[var(--rs-card)] p-3 sm:p-5 lg:grid-cols-2 lg:items-center">
+  return <section className="grid gap-5 rounded-[16px] border border-[var(--rs-line)] bg-[var(--rs-card)] p-3 sm:p-5 lg:grid-cols-2 lg:items-center">
     <RepairArt/>
     <div className="px-4 pb-6 pt-3 sm:px-8 lg:py-9">
       <p className="text-xs font-bold tracking-[.16em] text-[var(--rs-muted)]" dir="ltr">ROOMA / SERVICE</p>
@@ -121,7 +121,7 @@ function Recovery({reset}: {reset?:()=>void}) {
       <p className="mt-4 leading-relaxed text-[var(--rs-muted)]">{c.errorNote}</p>
       {!online&&<p role="status" className="mt-5 flex items-start gap-2 rounded-[18px] bg-[#f5dfd5] p-4 text-sm text-[#202820]"><Glyph name="wifi" className="size-5 shrink-0"/>{offline}</p>}
       <div className="mt-7 flex flex-wrap gap-3">
-        {reset&&<button type="button" onClick={reset} className={`${action} bg-[#d4f65a] text-[#202820]`}><Glyph name="retry"/>{c.retry}</button>}
+        {reset&&<button type="button" onClick={reset} className={`${action} bg-[#c8e66b] text-[#202820]`}><Glyph name="retry"/>{c.retry}</button>}
         <Link href="/" className={`${action} border border-[var(--rs-line)] bg-[var(--rs-card)] text-[var(--rs-ink)]`}><Glyph name="home"/>{c.home}<Arrow rtl={dir==="rtl"}/></Link>
       </div>
     </div>
@@ -132,12 +132,12 @@ export default function SystemScreen({kind,reset}:{kind:"error"|"not-found";rese
   const {locale,dir}=useLanguage();
   const c=screenCopy[locale];
   const [lost,invitation]=systemStudioCopy[locale];
-  return <main dir={dir} className="rs-studio mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-8 lg:px-12 lg:py-16">
+  return <main dir={dir} className="rs-studio mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-8 lg:px-12 lg:py-10">
     <style>{styles}</style>
     {kind==="not-found"?<>
       <div className="mx-auto mb-7 max-w-3xl text-center sm:mb-10">
         <p className="text-xs font-bold tracking-[.2em] text-[var(--rs-muted)]" dir="ltr">404 / ROOMA</p>
-        <h1 className="mt-4 break-words text-4xl font-black leading-[1.1] tracking-tight sm:text-6xl">{c.notFound}</h1>
+        <h1 className="mt-4 break-words text-4xl font-black leading-[1.1] tracking-tight sm:text-4xl">{c.notFound}</h1>
         <p className="mt-3 text-xl leading-relaxed sm:text-2xl" style={{fontFamily:"Georgia,serif",fontStyle:dir==="rtl"?"normal":"italic"}}>{lost}</p>
         <p className="mt-3 text-sm leading-relaxed text-[var(--rs-muted)] sm:text-base">{c.notFoundNote} {invitation}</p>
       </div>
@@ -146,30 +146,44 @@ export default function SystemScreen({kind,reset}:{kind:"error"|"not-found";rese
   </main>;
 }
 
+// Lightweight route fallback. No artificial delay or simulated percentage.
 export function LoadingScene(){
   const {locale,dir}=useLanguage();
   const c=screenCopy[locale];
-  return <main dir={dir} className="rs-studio mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-8 lg:px-12">
-    <style>{styles}</style>
-    <section className="grid items-center gap-5 overflow-hidden rounded-[32px] bg-[#202820] px-5 py-7 text-[#faf7f2] sm:p-10 lg:grid-cols-[1fr_1.2fr]">
-      <div role="status" className="min-w-0">
-        <p className="text-sm font-black tracking-[.14em] text-[#d4f65a]" dir="ltr">rooma.</p>
-        <p className="mt-4 text-3xl font-black leading-tight sm:text-5xl">{c.loading}</p>
-        <p className="mt-3 text-sm leading-relaxed text-[#c7cec2] sm:text-base">{systemStudioCopy[locale][6]}</p>
-        <div aria-hidden="true" className="mt-6 h-1.5 max-w-64 overflow-hidden rounded-full bg-[#53624f]" dir="ltr"><div className="rs-loading-line h-full w-1/3 rounded-full bg-[#d4f65a]"/></div>
-      </div>
-      <svg aria-hidden="true" viewBox="0 0 480 260" className="mx-auto w-full max-w-[480px]" fill="none">
-        <circle cx="327" cy="125" r="110" fill="#2c3a2f"/><circle cx="327" cy="125" r="96" stroke="#83907e" strokeDasharray="3 9"/>
-        <path className="rs-track" d="M20 214h250q38 0 38-38v-31" stroke="#d4f65a" strokeWidth="2"/>
-        <g stroke="#202820" strokeWidth="2.5" strokeLinejoin="round"><path d="M257 117 327 55l70 62v109H257Z" fill="#dcd6fa"/><path d="m246 122 81-73 81 73" stroke="#d4f65a" strokeWidth="6" strokeLinecap="round"/><rect x="273" y="130" width="31" height="39" rx="4" fill="#fff0bc"/><rect x="350" y="130" width="31" height="39" rx="4" fill="#fff0bc"/><path d="M288.5 130v39m-15.5-19.5h31m61.5-19.5v39m-15.5-19.5h31"/><path d="M310 226v-42a17 17 0 0 1 34 0v42Z" fill="#202820"/><circle cx="337" cy="204" r="2" fill="#d4f65a" stroke="none"/></g>
-        <g transform="translate(28 143)"><g className="rs-box"><rect width="64" height="55" rx="9" fill="#f5b39b" stroke="#202820" strokeWidth="2"/><path d="M24 0h16v18H24Z" fill="#f7f4dc"/><path d="M16 39h32" stroke="#202820" strokeWidth="2" strokeLinecap="round"/></g></g>
-        <g transform="translate(101 127)"><g className="rs-box" style={{animationDelay:".2s"}}><rect width="64" height="71" rx="9" fill="#cfe5f5" stroke="#202820" strokeWidth="2"/><path d="M24 0h16v18H24Z" fill="#f7f4dc"/><path d="M16 55h32" stroke="#202820" strokeWidth="2" strokeLinecap="round"/></g></g>
-        <g transform="translate(174 153)"><g className="rs-box" style={{animationDelay:".4s"}}><rect width="60" height="45" rx="9" fill="#d4f65a" stroke="#202820" strokeWidth="2"/><path d="M22 0h16v15H22Z" fill="#f7f4dc"/><path d="M15 31h30" stroke="#202820" strokeWidth="2" strokeLinecap="round"/></g></g>
-        <path d="M246 232h163" stroke="#82917c" strokeWidth="2" strokeLinecap="round"/>
+  return <main dir={dir} lang={locale} className="rooma-route-loading">
+    <style>{`
+      .rooma-route-loading{min-height:clamp(340px,64svh,620px);display:grid;place-items:center;padding:40px 20px;background:var(--rooma-canvas);color:var(--rooma-ink);}
+      .rooma-loading-inner{display:grid;justify-items:center;gap:18px;width:min(100%,360px);text-align:center;}
+      .rooma-loading-plan{width:min(100%,168px);height:auto;display:block;}
+      .rooma-loading-plan .rl-wall{stroke:var(--rooma-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+      .rooma-loading-plan .rl-room{fill:var(--rooma-raised);stroke:var(--rooma-line);stroke-width:1;}
+      .rooma-loading-plan .rl-draw{stroke:var(--rooma-focus);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:54 330;animation:rooma-plan-trace 2.4s linear infinite;fill:none;}
+      .rooma-loading-plan .rl-door{transform-origin:80px 119px;animation:rooma-plan-door 2.4s ease-in-out infinite;}
+      .rooma-loading-title{font-size:1.05rem;font-weight:650;margin:0;overflow-wrap:anywhere;}
+      .rooma-loading-wordmark{font-size:1.8rem;font-weight:750;letter-spacing:-.07em;line-height:1;margin:0;}
+      .rooma-loading-wordmark span{color:var(--rooma-link);}
+      .rooma-loading-track{width:112px;height:3px;background:var(--rooma-line);border-radius:5px;overflow:hidden;direction:ltr;}
+      .rooma-loading-track i{display:block;width:36%;height:100%;background:var(--rooma-focus);border-radius:5px;animation:rooma-plan-track 1.8s ease-in-out infinite;}
+      @keyframes rooma-plan-trace{from{stroke-dashoffset:0}to{stroke-dashoffset:-384}}
+      @keyframes rooma-plan-door{0%,100%{transform:rotate(0)}50%{transform:rotate(-55deg)}}
+      @keyframes rooma-plan-track{0%,100%{transform:translateX(-110%)}50%{transform:translateX(290%)}}
+      @media(prefers-reduced-motion:reduce){.rooma-loading-plan .rl-draw,.rooma-loading-plan .rl-door,.rooma-loading-track i{animation:none}.rooma-loading-track i{transform:translateX(90%)}}
+    `}</style>
+    <div className="rooma-loading-inner" role="status" aria-live="polite">
+      <svg className="rooma-loading-plan" viewBox="0 0 160 148" aria-hidden="true">
+        <rect className="rl-room" x="24" y="19" width="112" height="100" rx="3"/>
+        <path className="rl-wall" d="M80 119H24V19h112v100h-36M80 19v45h56M24 79h36v40M80 64v14"/>
+        <path className="rl-draw" d="M80 119H24V19h112v100h-36" pathLength="384"/>
+        <rect x="34" y="30" width="34" height="34" rx="3" fill="var(--rooma-sand)" stroke="var(--rooma-control)"/>
+        <rect x="38" y="34" width="26" height="9" rx="2" fill="var(--rooma-surface)"/>
+        <rect x="91" y="29" width="34" height="23" rx="3" fill="var(--rooma-surface)" stroke="var(--rooma-control)"/>
+        <circle cx="108" cy="87" r="10" fill="var(--rooma-lime)"/>
+        <path d="M80 119V99a20 20 0 0 1 20 20" stroke="var(--rooma-control)" strokeDasharray="3 3" fill="none"/>
+        <path className="rl-door" d="M80 119h20" stroke="var(--rooma-ink)" strokeWidth="3" strokeLinecap="round"/>
       </svg>
-    </section>
-    <div aria-hidden="true" className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {["#dcd6fa","#f5dfd5","#cfe5f5"].map(color=><div key={color} className="overflow-hidden rounded-[26px] border border-[var(--rs-line)] bg-[var(--rs-card)]"><div className="rs-shimmer h-24 sm:h-36" style={{background:color}}/><div className="space-y-3 p-5"><div className="h-3 w-1/3 rounded-full bg-[var(--rs-line)]"/><div className="h-5 w-3/4 rounded-full bg-[var(--rs-line)]"/><div className="h-10 rounded-full bg-[var(--rs-line)]"/></div></div>)}
+      <p className="rooma-loading-wordmark" dir="ltr" aria-hidden="true">rooma<span>.</span></p>
+      <p className="rooma-loading-title">{c.loading}</p>
+      <div className="rooma-loading-track" aria-hidden="true"><i/></div>
     </div>
   </main>;
 }

@@ -1,134 +1,1022 @@
-"use client";
-import { localizeRoomTitle, localizedNumber, localizedPrice } from "@/lib/sampleContentCopy";
 
-import { useLanguage } from "@/lib/useLanguage";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+
 import Image from "next/image";
 import Link from "next/link";
-import { getPublishedRooms } from "@/lib/supabase/rooms";
-import { favoriteRoomDisplayId } from "@/lib/useFavorites";
-import type { CardRoom } from "@/components/rooms/RoomCard";
-import { sampleMarket } from "@/lib/markets";
-import { RegionGate } from "@/components/ui/RegionSelector";
+
+import { useLanguage } from "@/lib/useLanguage";
+import { useRegion } from "@/lib/useRegion";
+import {
+  SAMPLE_MARKET_ID,
+  foldCity,
+} from "@/lib/markets";
+
+import { discoveryCopy } from "@/lib/discoveryCopy";
+
+import {
+  localizeRoomTitle,
+  localizedNumber,
+  localizedPrice,
+  localizeDepartment,
+} from "@/lib/sampleContentCopy";
+
+import {
+  getPublishedRooms,
+  type PublishedRoom,
+} from "@/lib/supabase/rooms";
+
+import {
+  getDemoRoommates,
+  type DemoRoommate,
+} from "@/lib/supabase/demoData";
+
+import {
+  favoriteRoomDisplayId,
+} from "@/lib/useFavorites";
+
 import FavoriteButton from "@/components/rooms/FavoriteButton";
 import CompareButton from "@/components/rooms/CompareButton";
-import DesignButton from "@/components/ui/DesignButton";
+import RoomaIcon from "@/components/ui/RoomaIcon";
 import DesignSelect from "@/components/ui/DesignSelect";
-import { roomaV2Styles } from "@/components/ui/rooma-v2-styles";
+
 import { homeStyles } from "./rooma-home-styles";
 
-const budgets = [12000, 15000, 18000, 20000, 25000];
-const emptyFilters = { location: "", budget: "" };
+const budgets = [
+  12000,
+  15000,
+  18000,
+  20000,
+  25000,
+];
+
+const initial = {
+  area: "",
+  budget: "",
+};
 
 export default function HomeExperience() {
-  const { locale, t, arrow } = useLanguage();
-  const [rooms, setRooms] = useState<CardRoom[]>([]);
-  const [roomsLoading, setRoomsLoading] = useState(true);
-  const [roomsError, setRoomsError] = useState("");
+  const { locale, dir, t } = useLanguage();
+
+  const region = useRegion();
+  const copy = discoveryCopy(locale);
+  const tr = locale === "tr";
+
+  const [draft, setDraft] = useState(initial);
+  const [filters, setFilters] = useState(initial);
+
+  const resultsHeading =
+    useRef<HTMLHeadingElement>(null);
+
+  // Gerçek Supabase ilanları.
+  const [rooms, setRooms] =
+    useState<PublishedRoom[]>([]);
+
+  // Supabase'de saklanan örnek ev arkadaşları.
+  const [roommates, setRoommates] =
+    useState<DemoRoommate[]>([]);
+
+  const [roomsLoading, setRoomsLoading] =
+    useState(true);
+
+  const [peopleLoading, setPeopleLoading] =
+    useState(true);
+
+  const [roomsError, setRoomsError] =
+    useState("");
+
+  const [peopleError, setPeopleError] =
+    useState("");
+
   useEffect(() => {
     let active = true;
-    getPublishedRooms().then((data) => {
-      if (!active) return;
-      setRooms(data.map((room): CardRoom => ({
-        id: room.isDemo ? favoriteRoomDisplayId(room.id) : room.id,
-        title: room.title.replace(/^ÖRNEK\s*-\s*/i, ""),
-        location: room.location, price: room.rent,
-        size: room.size, furnished: room.furnished,
-        image: room.imageUrl ?? "/images/main3.webp",
-        description: room.description, deposit: room.deposit,
-        utilities: room.utilities, amenities: room.amenities,
-        isDemo: room.isDemo, currency: room.currency,
-      })));
-    }).catch((error:unknown) => {
-      if (active) setRoomsError(error instanceof Error ? error.message : "İlanlar yüklenemedi.");
-    }).finally(() => { if (active) setRoomsLoading(false); });
-    return () => { active = false; };
-  }, []);
-  const locations = Array.from(new Set(rooms.map((room) => room.location)));
-  const roomTitle = (room: CardRoom) => localizeRoomTitle(locale, {
-    id: typeof room.id === "number" ? room.id : -1, title: room.title,
-  });
-  const money = (amount: number, currency = "TRY") => {
-    try { return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount); }
-    catch { return `${currency} ${amount}`; }
-  };
-  const locationOptions = [{ value: "", label: t("allCity", {city: sampleMarket.city}), detail: t("everyArea") }, ...locations.map(location => ({ value: location, label: location }))];
-  const budgetOptions = [{ value: "", label: t("anyBudget"), detail: t("noLimit") }, ...budgets.map(budget => ({ value: String(budget), label: t("maxAmount", {amount: localizedPrice(locale, budget)}), detail: t("rentUtilities") }))];
-  const [draft, setDraft] = useState(emptyFilters);
-  const [filters, setFilters] = useState(emptyFilters);
-  const bento = useRef<HTMLDivElement>(null);
-  const [bentoVisible, setBentoVisible] = useState(false);
-  useEffect(() => {
-    const node = bento.current;
-    if (!node || typeof IntersectionObserver === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { setBentoVisible(true); observer.disconnect(); }
-    }, { threshold: 0.1 });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  const resultsHeading = useRef<HTMLHeadingElement>(null);
-  const filteredRooms = rooms.filter((room) =>
-    (!filters.location || room.location === filters.location) &&
-    (!filters.budget || room.price + room.utilities <= Number(filters.budget))
-  );
-  const isFiltered = Boolean(filters.location || filters.budget);
 
-  function search(event: FormEvent<HTMLFormElement>) {
+    getPublishedRooms()
+      .then((data) => {
+        if (active) {
+          setRooms(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setRoomsError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load listings."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setRoomsLoading(false);
+        }
+      });
+
+    getDemoRoommates()
+      .then((data) => {
+        if (active) {
+          setRoommates(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPeopleError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load roommate profiles."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setPeopleLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedCity = foldCity(region.city);
+
+  // Kullanıcının seçtiği şehirdeki ilanlar.
+  const cityRooms = region.ready
+    ? rooms.filter((room) => {
+        const cityMatches =
+          foldCity(room.city) === selectedCity ||
+          foldCity(
+            `${room.city}, ${room.country}`
+          ) === selectedCity;
+
+        const countryMatches =
+          !region.market ||
+          foldCity(room.country) ===
+            foldCity(region.market.country);
+
+        return cityMatches && countryMatches;
+      })
+    : [];
+
+  const available =
+    region.ready &&
+    Boolean(region.city);
+
+  const sampleAvailable =
+    region.ready &&
+    region.market?.id === SAMPLE_MARKET_ID;
+
+  const areas = Array.from(
+    new Set(
+      cityRooms.map((room) => room.location)
+    )
+  );
+
+  const budgetCurrency =
+    region.market?.currency ??
+    (
+      cityRooms.length > 0 &&
+      cityRooms.every(
+        (room) =>
+          room.currency === cityRooms[0].currency
+      )
+        ? cityRooms[0].currency
+        : ""
+    );
+
+  const results = available
+    ? cityRooms.filter(
+        (room) =>
+          (
+            !filters.area ||
+            room.location === filters.area
+          ) &&
+          (
+            !filters.budget ||
+            !budgetCurrency ||
+            (
+              room.currency === budgetCurrency &&
+              room.rent + room.utilities <=
+                Number(filters.budget)
+            )
+          )
+      )
+    : [];
+
+  const filtered = Boolean(
+    filters.area ||
+    (filters.budget && budgetCurrency)
+  );
+
+  function money(
+    amount: number,
+    currency: string
+  ) {
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+      }).format(amount);
+    } catch {
+      return `${currency} ${amount}`;
+    }
+  }
+
+  function displayRoomId(room: PublishedRoom) {
+    return room.isDemo
+      ? favoriteRoomDisplayId(room.id)
+      : room.id;
+  }
+
+  function roomTitle(room: PublishedRoom) {
+    const id = displayRoomId(room);
+
+    const title = room.isDemo
+      ? room.title.replace(
+          /^ÖRNEK\s*-\s*/i,
+          ""
+        )
+      : room.title;
+
+    return localizeRoomTitle(locale, {
+      id: typeof id === "number" ? id : -1,
+      title,
+    });
+  }
+
+  function submit(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
+
     setFilters({ ...draft });
-    resultsHeading.current?.focus({ preventScroll: true });
-    resultsHeading.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+
+    resultsHeading.current?.focus({
+      preventScroll: true,
+    });
+
+    resultsHeading.current?.scrollIntoView({
+      block: "start",
+      behavior: "auto",
+    });
+  }
+
+  function chooseArea(area: string) {
+    setDraft((previous) => ({
+      ...previous,
+      area,
+    }));
+
+    setFilters((previous) => ({
+      ...previous,
+      area,
+    }));
   }
 
   function reset() {
-    setDraft({ ...emptyFilters });
-    setFilters({ ...emptyFilters });
+    setDraft(initial);
+    setFilters(initial);
   }
 
   return (
-    <main lang={locale} className="rv-theme rh-home" id="main-content">
-      <style>{roomaV2Styles + homeStyles}</style>
-      <div className="rh-shell">
-        <section className="rh-hero" aria-labelledby="hero-title">
-          <div className="rh-intro">
-            <p className="rh-kicker"><span aria-hidden="true">✳</span> {t("homeKicker")}</p>
-            <h1 id="hero-title" className="rh-headline">{t("heroLine1")}<span>{t("heroLine2")}</span></h1>
-            <p className="rh-lead">{t("heroLead")}</p>
-            <RegionGate compact><form className="rh-search" onSubmit={search} aria-label={t("searchSample")}>
-              <DesignSelect label={t("whereTo")} icon="location" value={draft.location} options={locationOptions} onChange={location => setDraft(previous => ({ ...previous, location }))}/>
-              <DesignSelect label={t("monthlyTotal")} icon="wallet" value={draft.budget} options={budgetOptions} onChange={budget => setDraft(previous => ({ ...previous, budget }))}/>
-              <DesignButton type="submit"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg> {t("search")}</DesignButton>
-            </form></RegionGate>
-            <div className="rh-quick"><span>{t("startWith")}</span><Link href="/smart-search">{t("smartSearch")} ✳</Link><Link href="/roommates">{t("findRoommate")} {arrow}</Link><Link href="/map">{t("map")} {arrow}</Link><Link href="/cities">{t("exploreCities")} {arrow}</Link></div>
+    <main
+      lang={locale}
+      dir={dir}
+      id="main-content"
+      className="el-home"
+    >
+      <style>{homeStyles}</style>
+
+      <div className="elh-shell">
+
+        {/* Frontend v2.2 ana sayfa başlığı */}
+
+        <section
+          className="elh-intro"
+          aria-labelledby="hero-title"
+        >
+          <div className="elh-heading">
+            <h1 id="hero-title">
+              {t("heroLine1")}{" "}
+              <span>
+                {t("heroLine2")}
+              </span>
+            </h1>
+
+            <p>
+              {t("heroLead")}
+            </p>
           </div>
-          <div className="rh-heroArt">
-            <div className="rh-heroPhoto"><Image src="/images/main3.webp" alt={t("heroImageAlt")} width={1199} height={1312} sizes="(max-width: 900px) 90vw, (max-width: 1440px) 38vw, 540px" loading="eager" fetchPriority="high" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>
-            <span className="rh-photoLabel">{t("photoLabel")}</span>
-            <div className="rh-float"><span className="rh-spark" aria-hidden="true">✳</span><div><strong>{t("tagline1")}<br/>{t("tagline2")}</strong><p>{t("nextChapter")}</p></div></div>
+
+          <div className="elh-region">
+            <div>
+              <RoomaIcon name="pin" />
+
+              <span>
+                <bdi>
+                  {region.ready
+                    ? region.city ||
+                      t("chooseCity")
+                    : t("checkingRegion")}
+                </bdi>
+
+                {region.ready && (
+                  <small>
+                    {t(
+                      region.automatic
+                        ? "timeZoneSuggestion"
+                        : "selectedCity"
+                    )}
+                  </small>
+                )}
+              </span>
+            </div>
+
+            <Link
+              href="/cities"
+              className="elh-link"
+            >
+              {t("region")}
+              <RoomaIcon
+                name="arrow"
+                size={16}
+              />
+            </Link>
+          </div>
+
+          {/* Supabase ilanlarına göre arama */}
+
+          {available && (
+            <form
+              className="elh-search"
+              onSubmit={submit}
+              aria-label={t("search")}
+            >
+              <DesignSelect
+                label={t("location")}
+                value={draft.area}
+                options={[
+                  {
+                    value: "",
+                    label: t("allCity", {
+                      city: region.city,
+                    }),
+                  },
+                  ...areas.map((area) => ({
+                    value: area,
+                    label: area.split(",")[0],
+                    detail: area
+                      .split(",")
+                      .slice(1)
+                      .join(",")
+                      .trim(),
+                  })),
+                ]}
+                onChange={(area) =>
+                  setDraft((previous) => ({
+                    ...previous,
+                    area,
+                  }))
+                }
+                icon="location"
+              />
+
+              <DesignSelect
+                label={t("monthlyTotal")}
+                value={draft.budget}
+                options={[
+                  {
+                    value: "",
+                    label: t("anyBudget"),
+                  },
+                  ...(budgetCurrency
+                    ? budgets.map((budget) => ({
+                        value: String(budget),
+                        label: t("maxAmount", {
+                          amount: money(
+                            budget,
+                            budgetCurrency
+                          ),
+                        }),
+                      }))
+                    : []),
+                ]}
+                onChange={(budget) =>
+                  setDraft((previous) => ({
+                    ...previous,
+                    budget,
+                  }))
+                }
+                icon="wallet"
+              />
+
+              <button
+                className="elh-primary"
+                type="submit"
+              >
+                <RoomaIcon name="search" />
+                {t("search")}
+              </button>
+            </form>
+          )}
+
+          {available && (
+            <p className="elh-note">
+              {t("rentUtilities")}
+            </p>
+          )}
+
+          <nav
+            className="elh-shortcuts"
+            aria-label={t("discover")}
+          >
+            <Link href="/rooms">
+              <RoomaIcon
+                name="home"
+                size={18}
+              />
+              {t("rooms")}
+            </Link>
+
+            <Link href="/roommates">
+              <RoomaIcon
+                name="people"
+                size={18}
+              />
+              {t("roommates")}
+            </Link>
+
+            <Link href="/map">
+              <RoomaIcon
+                name="map"
+                size={18}
+              />
+              {t("map")}
+            </Link>
+
+            <Link href="/smart-search">
+              <RoomaIcon
+                name="search"
+                size={18}
+              />
+              {t("smartSearch")}
+            </Link>
+          </nav>
+        </section>
+
+        {/* Supabase ilan kartları */}
+
+        <section
+          id="featured-rooms"
+          className="elh-section"
+          aria-labelledby="rooms-title"
+        >
+          <div className="elh-section-head">
+            <h2
+              id="rooms-title"
+              ref={resultsHeading}
+              tabIndex={-1}
+            >
+              {t("rooms")}
+            </h2>
+
+            <Link
+              className="elh-link"
+              href="/rooms"
+            >
+              {t("backToExplore")}
+
+              <RoomaIcon
+                name="arrow"
+                size={16}
+              />
+            </Link>
+          </div>
+
+          {!region.ready ? (
+            <p
+              role="status"
+              className="elh-empty"
+            >
+              {t("checkingRegion")}
+            </p>
+          ) : roomsLoading ? (
+            <p
+              role="status"
+              className="elh-empty"
+            >
+              {tr
+                ? "İlanlar yükleniyor..."
+                : "Loading listings..."}
+            </p>
+          ) : roomsError ? (
+            <div
+              role="alert"
+              className="elh-empty"
+            >
+              <h3>
+                {tr
+                  ? "İlanlar yüklenemedi."
+                  : "Unable to load listings."}
+              </h3>
+
+              <p>{roomsError}</p>
+            </div>
+          ) : !available ||
+            cityRooms.length === 0 ? (
+            <div className="elh-empty">
+              <h3>
+                {t("noCityListings", {
+                  city:
+                    region.city ||
+                    t("yourRegion"),
+                })}
+              </h3>
+
+              <Link
+                href="/cities"
+                className="elh-link"
+              >
+                {t("browseCities")}
+
+                <RoomaIcon
+                  name="arrow"
+                  size={16}
+                />
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div
+                className="elh-categories"
+                aria-label={t("quickLocations")}
+                role="group"
+              >
+                {["", ...areas].map((area) => (
+                  <button
+                    type="button"
+                    key={area}
+                    aria-pressed={
+                      filters.area === area
+                    }
+                    onClick={() =>
+                      chooseArea(area)
+                    }
+                  >
+                    {area
+                      ? area.split(",")[0]
+                      : t("allRooms")}
+                  </button>
+                ))}
+              </div>
+
+              <div className="elh-results">
+                <p role="status">
+                  {filtered
+                    ? t(
+                        results.length === 1
+                          ? "matchingRoom"
+                          : "matchingRooms",
+                        {
+                          count: localizedNumber(
+                            locale,
+                            results.length
+                          ),
+                        }
+                      )
+                    : t("foundRooms", {
+                        count: results.length,
+                      })}
+                </p>
+
+                {filtered && (
+                  <button
+                    className="elh-text-button"
+                    type="button"
+                    onClick={reset}
+                  >
+                    {t("clearFilters")}
+                  </button>
+                )}
+              </div>
+
+              {results.length ? (
+                <div className="elh-grid">
+                  {results.map((room, index) => {
+                    const title = roomTitle(room);
+
+                    const id =
+                      displayRoomId(room);
+
+                    const image =
+                      room.imageUrl ??
+                      "/images/main3.webp";
+
+                    return (
+                      <article
+                        key={room.id}
+                        className="elh-card"
+                      >
+                        <div className="elh-photo">
+                          <Link
+                            href={`/rooms/${id}`}
+                            aria-label={t(
+                              "viewRoom",
+                              { title }
+                            )}
+                          >
+                            <Image
+                              src={image}
+                              alt={title}
+                              fill
+                              unoptimized={image.startsWith(
+                                "https://"
+                              )}
+                              sizes="(max-width: 599px) 92vw, (max-width: 899px) 46vw, (max-width: 1320px) 30vw, 410px"
+                              loading={
+                                index === 0
+                                  ? "eager"
+                                  : "lazy"
+                              }
+                              fetchPriority={
+                                index === 0
+                                  ? "high"
+                                  : "auto"
+                              }
+                            />
+                          </Link>
+
+                          <FavoriteButton
+                            roomId={id}
+                            compact
+                            className="elh-save"
+                          />
+                        </div>
+
+                        <div className="elh-card-copy">
+                          <p className="elh-location">
+                            <bdi>
+                              {room.location}
+                            </bdi>
+                          </p>
+
+                          {room.isDemo && (
+                            <p className="elh-muted">
+                              {t("sampleListing")}
+                            </p>
+                          )}
+
+                          <h3>
+                            <Link
+                              href={`/rooms/${id}`}
+                            >
+                              {title}
+                            </Link>
+                          </h3>
+
+                          <p className="elh-muted">
+                            {t(
+                              room.furnished
+                                ? "furnished"
+                                : "unfurnished"
+                            )}{" "}
+                            ·{" "}
+
+                            <bdi>
+                              {localizedNumber(
+                                locale,
+                                room.size
+                              )}{" "}
+                              m²
+                            </bdi>
+                          </p>
+
+                          <p className="elh-price">
+                            <strong>
+                              <bdi>
+                                {money(
+                                  room.rent,
+                                  room.currency
+                                )}
+                              </bdi>
+                            </strong>{" "}
+
+                            <span>
+                              {t("monthRent")}
+                            </span>
+                          </p>
+
+                          <p className="elh-muted">
+                            {t("estimatedTotal")}{" "}
+
+                            <bdi>
+                              {money(
+                                room.rent +
+                                  room.utilities,
+                                room.currency
+                              )}
+                            </bdi>
+                          </p>
+
+                          <CompareButton
+                            roomId={id}
+                            className="elh-compare"
+                          />
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="elh-empty">
+                  <h3>
+                    {t("noRoomMatch")}
+                  </h3>
+
+                  <p>
+                    {t("tryBudget")}
+                  </p>
+
+                  <button
+                    type="button"
+                    className="elh-primary"
+                    onClick={reset}
+                  >
+                    {t("resetFilters")}
+                  </button>
+                </div>
+              )}
+
+              <p className="elh-note">
+                {t("roomIntro")}
+              </p>
+            </>
+          )}
+        </section>
+
+        {/* Supabase ev arkadaşı profilleri */}
+
+        {sampleAvailable && (
+          <section
+            className="elh-section"
+            aria-labelledby="people-title"
+          >
+            <div className="elh-section-head">
+              <h2 id="people-title">
+                {t("roommates")}
+              </h2>
+
+              <Link
+                className="elh-link"
+                href="/roommates"
+              >
+                {t("findRoommate")}
+
+                <RoomaIcon
+                  name="arrow"
+                  size={16}
+                />
+              </Link>
+            </div>
+
+            <p className="elh-note">
+              {copy.sampleProfile}
+            </p>
+
+            {peopleLoading ? (
+              <p
+                role="status"
+                className="elh-note"
+              >
+                {tr
+                  ? "Profiller yükleniyor..."
+                  : "Loading profiles..."}
+              </p>
+            ) : peopleError ? (
+              <p
+                role="alert"
+                className="elh-note"
+              >
+                {peopleError}
+              </p>
+            ) : (
+              <div className="elh-grid">
+                {roommates
+                  .slice(0, 3)
+                  .map((person) => (
+                    <article
+                      key={person.id}
+                      className="elh-person"
+                    >
+                      <Link
+                        href={`/roommates/${person.id}`}
+                        className="elh-person-link"
+                      >
+                        <span
+                          className="elh-avatar"
+                          aria-hidden="true"
+                        >
+                          {person.name
+                            .split(" ")
+                            .map(
+                              (part) => part[0]
+                            )
+                            .slice(0, 2)
+                            .join("")}
+                        </span>
+
+                        <div>
+                          <h3>
+                            <bdi>
+                              {person.name}
+                            </bdi>
+                          </h3>
+
+                          <p className="elh-muted">
+                            <bdi>
+                              {person.university}
+                            </bdi>
+                          </p>
+
+                          <p className="elh-muted">
+                            {localizeDepartment(
+                              locale,
+                              person
+                            )}
+                          </p>
+
+                          <p className="elh-person-budget">
+                            <bdi>
+                              {localizedPrice(
+                                locale,
+                                person.budget
+                              )}
+                            </bdi>{" "}
+
+                            ·{" "}
+
+                            <bdi>
+                              {person.location}
+                            </bdi>
+                          </p>
+                        </div>
+
+                        <RoomaIcon
+                          name="arrow"
+                          size={17}
+                        />
+                      </Link>
+                    </article>
+                  ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Frontend v2.2 keşif bağlantıları */}
+
+        <section
+          className="elh-section"
+          aria-labelledby="discover-title"
+        >
+          <div className="elh-section-head">
+            <h2 id="discover-title">
+              {t("discover")}
+            </h2>
+          </div>
+
+          <div className="elh-discover">
+            <Link href="/cities">
+              <RoomaIcon name="globe" />
+
+              <span>
+                {t("exploreCities")}
+              </span>
+
+              <RoomaIcon
+                name="arrow"
+                size={16}
+              />
+            </Link>
+
+            <Link href="/vibe">
+              <RoomaIcon name="compass" />
+
+              <span>
+                {t("vibe")}
+              </span>
+
+              <RoomaIcon
+                name="arrow"
+                size={16}
+              />
+            </Link>
+
+            <Link href="/dna">
+              <RoomaIcon name="dna" />
+
+              <span>
+                {t("dna")}
+              </span>
+
+              <RoomaIcon
+                name="arrow"
+                size={16}
+              />
+            </Link>
+
+            <Link href="/compare">
+              <RoomaIcon name="compare" />
+
+              <span>
+                {t("compare")}
+              </span>
+
+              <RoomaIcon
+                name="arrow"
+                size={16}
+              />
+            </Link>
           </div>
         </section>
-        <div className="rh-strip"><span>{t("stripSpace")}</span><span aria-hidden="true">✳</span><span>{t("stripPeople")}</span><span aria-hidden="true">✳</span><span>{t("stripCity")}</span></div>
-        <section className="rh-section" id="featured-rooms" aria-labelledby="rooms-title">
-          <div className="rh-sectionHead"><div><p className="rv-eyebrow">{t("roomEdit")}</p><h2 id="rooms-title" tabIndex={-1} ref={resultsHeading} className="rh-title">{t("spacesLove")}</h2><p className="rh-sub">{t("roomIntro")}</p></div><DesignButton href="/rooms" variant="outline">{t("backToExplore")} {arrow}</DesignButton></div>
-          <RegionGate><div className="rh-results"><p role="status">{isFiltered ? t(filteredRooms.length === 1 ? "matchingRoom" : "matchingRooms", {count: filteredRooms.length}) : t("foundRooms", {count: filteredRooms.length})}</p>{isFiltered && <button type="button" className="rh-textButton" onClick={reset}>{t("clearFilters")}</button>}</div>
-          {roomsLoading&&<p role="status" className="rh-sub">{locale==="tr"?"İlanlar yükleniyor...":"Loading listings..."}</p>}
-          {roomsError&&<p role="alert" className="rh-sub">{roomsError}</p>}
-          {!roomsLoading&&!roomsError&&filteredRooms.length === 0 ? <div className="rh-empty"><h3>{t("noRoomMatch")}</h3><p>{t("tryBudget")}</p><DesignButton type="button" onClick={reset}>{t("resetFilters")}</DesignButton></div> : <div className="rh-roomGrid">{filteredRooms.map((room) => <article className="rh-room" key={room.id}>
-            <Link className="rh-roomPhoto" href={`/rooms/${room.id}`} aria-label={t("viewRoom", {title:roomTitle(room)})}><Image src={room.image} alt={roomTitle(room)} width={640} height={440} sizes="(max-width: 600px) 95vw, (max-width: 950px) 48vw, 31vw" unoptimized={room.image.startsWith("https://")} style={{ width: "100%", height: "100%", objectFit: "cover" }}/>{room.isDemo&&<span className="rh-tag">{t("sampleListing")}</span>}</Link>
-            <div className="rh-roomBody"><p className="rv-eyebrow">{room.location}</p><h3><Link href={`/rooms/${room.id}`}>{roomTitle(room)}</Link></h3><div className="rh-chips"><span>{localizedNumber(locale, room.size)} m²</span><span>{t(room.furnished ? "furnished" : "unfurnished")}</span></div><div className="rh-roomPrice"><strong>{money(room.price, room.currency)}</strong><span>{t("monthRent")}</span></div><p className="rh-total">{t("estimatedTotal")} <strong>{money(room.price + room.utilities, room.currency)}</strong></p><DesignButton href={`/rooms/${room.id}`}>{t("exploreSpace")} {arrow}</DesignButton><FavoriteButton roomId={room.id} className="rh-favorite" /><CompareButton roomId={room.id} className="mt-2"/></div>
-          </article>)}</div>}</RegionGate>
-        </section>
-        <section className="rh-section" aria-labelledby="experience-title">
-          <div className="rh-sectionHead"><div><p className="rv-eyebrow">{t("socialSide")}</p><h2 id="experience-title" className="rh-title">{t("lifeBetter")} <em>{t("together")}</em></h2><p className="rh-sub">{t("socialIntro")}</p></div></div>
-          <div ref={bento} className={`rh-bento${bentoVisible ? " rh-inView" : ""}`}>
-            <article className="rh-feature rh-dna"><span className="rh-featureLabel">✳ / ROOMA DNA</span><svg className="rh-orbit" aria-hidden="true" viewBox="0 0 200 200" fill="none">{Array.from({ length: 9 }, (_, i) => <ellipse key={i} cx="100" cy="100" rx={80 - i * 3} ry={33 + i * 2} transform={`rotate(${i * 20} 100 100)`} stroke="currentColor" strokeWidth="1.3" />)}<circle cx="100" cy="100" r="19" fill="currentColor"/></svg><div><h3>{t("livingDna")}</h3><p>{t("dnaIntro")}</p><DesignButton href="/dna" variant="dark">{t("discoverDna")} {arrow}</DesignButton></div></article>
-            <article className="rh-feature rh-chem"><span className="rh-featureLabel">02 / MATCH CHEMISTRY</span><div className="rh-score"><strong>92%</strong><span>{t("exampleCompatibility")}</span><div className="rh-scoreTrack"><i/></div></div><div><h3>{t("kindPeople")}</h3><p>{t("chemIntro")}</p><DesignButton href="/roommates">{t("meetRoommates")} {arrow}</DesignButton></div></article>
-            <article className="rh-feature rh-vibe"><span className="rh-featureLabel">03 / FIND MY VIBE</span><div className="rh-vibeTags"><span>☕ {t("cafeCulture")}</span><span>✳ {t("quietFocused")}</span><span>{arrow} {t("easyCommute")}</span></div><div><h3>{t("makeCityYours")}</h3><p>{t("vibeIntro")}</p><DesignButton href="/vibe" variant="outline">{t("findVibe")} {arrow}</DesignButton></div></article>
+
+        {/* Nasıl çalışır bölümü */}
+
+        <section
+          className="elh-section elh-how"
+          id="how-it-works"
+          aria-labelledby="how-title"
+        >
+          <h2 id="how-title">
+            {t("how")}
+          </h2>
+
+          <div className="elh-grid">
+            {[
+              [
+                "home",
+                t("rooms"),
+                t("stepRoom"),
+                "/rooms",
+              ],
+              [
+                "people",
+                t("preferences"),
+                t("stepMatch"),
+                "/preferences",
+              ],
+              [
+                "chat",
+                t("messages"),
+                t("stepMessage"),
+                "/messages",
+              ],
+            ].map(
+              (
+                [
+                  icon,
+                  title,
+                  description,
+                  href,
+                ],
+                index
+              ) => (
+                <article key={href}>
+                  <span className="elh-step-number">
+                    {localizedNumber(
+                      locale,
+                      index + 1
+                    )}
+                  </span>
+
+                  <h3>
+                    <Link href={href}>
+                      {title}
+                    </Link>
+                  </h3>
+
+                  <p>{description}</p>
+
+                  <RoomaIcon
+                    name={
+                      icon === "home"
+                        ? "home"
+                        : icon === "people"
+                          ? "people"
+                          : "chat"
+                    }
+                  />
+                </article>
+              )
+            )}
           </div>
         </section>
-        <section id="how-it-works" className="rh-section rh-how" aria-labelledby="how-title"><p className="rv-eyebrow">{t("smallSteps")}</p><h2 id="how-title" className="rh-title">{t("homeStarts")} <em>{t("here")}</em></h2><div className="rh-steps">{[["01", t("findASpace"), t("stepRoom"), "/rooms"], ["02", t("findPeople"), t("stepMatch"), "/preferences"], ["03", t("startConversation"), t("stepMessage"), "/messages"]].map(([number, title, description, href]) => <article key={number}><span>{number} /</span><h3>{title}</h3><p>{description}</p><Link href={href}>{t("explore")} {arrow}</Link></article>)}</div></section>
-        <section className="rh-cta"><div><p>✳ / {t("nextChapterLabel")}</p><h2>{t("findSpace")}<br/><em>{t("findPeople")}</em></h2></div><DesignButton href="/register">{t("join")} {arrow}</DesignButton></section>
       </div>
     </main>
   );

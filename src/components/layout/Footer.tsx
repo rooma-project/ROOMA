@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/lib/useLanguage";
 import Link from "next/link";
+import RoomaIcon from "@/components/ui/RoomaIcon";
 
 const groups = [
   { title: "discover", links: [
@@ -22,61 +23,53 @@ const groups = [
 
 export default function Footer() {
   const { locale, t } = useLanguage();
-  return (
-    <footer lang={locale} className="rmf-footer">
-      <style>{styles}</style>
-      <div className="rmf-shell">
-        <div className="rmf-main">
-          <div className="rmf-brand">
-            <Link href="/" className="rmf-logo" aria-label={t("home")}>rooma<span>.</span></Link>
-            <p className="rmf-tagline">{t("tagline1")}<br/><em>{t("tagline2")}</em></p>
-            <p className="rmf-description">{t("footerDescription")}</p>
-          </div>
-          <nav className="rmf-nav" aria-label={t("footerNav")}>
-            {groups.map(group => (
-              <div className="rmf-group" key={group.title}>
-                <h2>{t(group.title)}</h2>
-                <ul>{group.links.map(([label, href]) => (
-                  <li key={href}><Link href={href}>{t(label)}</Link></li>
-                ))}</ul>
-              </div>
-            ))}
-          </nav>
+  return <footer className="rfx-footer" lang={locale}>
+    <style>{styles}</style>
+    <div className="rfx-shell">
+      <div className="rfx-main">
+        <div className="rfx-brand">
+          <Link href="/" dir="ltr" className="rfx-logo" aria-label={t("home")}>rooma<span>.</span></Link>
+          <p className="rfx-description">{t("heroLead")}</p>
+          <Link href="/settings" className="rfx-region"><RoomaIcon name="globe" size={19}/><span>{t("globalSettings")}</span></Link>
         </div>
-        <div className="rmf-bottom">
-          <p>© ROOMA <span aria-hidden="true">·</span> {t("studentLiving")} <span aria-hidden="true">·</span> {t("demo")}</p>
-          <Link className="rmf-region" href="/settings">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
-            {t("globalSettings")} <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
-          </Link>
-        </div>
+        <nav className="rfx-nav" aria-label={t("footerNav")}>
+          {groups.map(group => <div className="rfx-group" key={group.title}>
+            <h2>{t(group.title)}</h2>
+            <ul>{group.links.map(([label,href])=><li key={href}><Link href={href}>{t(label)}</Link></li>)}</ul>
+          </div>)}
+        </nav>
       </div>
-    </footer>
-  );
+      <div className="rfx-bottom">
+        <p>© ROOMA · {t("demo")}</p>
+        <Link href="/cities">{t("region")}</Link>
+      </div>
+    </div>
+  </footer>;
 }
 
 const styles = `
-.rmf-footer{background:#202820;color:#faf7f2;font-family:var(--font-geist-sans,Arial),Arial,sans-serif;}
-.rmf-footer *{box-sizing:border-box;}
-.rmf-shell{max-width:1440px;margin-inline:auto;padding:clamp(30px,4vw,56px) clamp(18px,4vw,56px) 20px;}
-.rmf-main{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);gap:clamp(26px,5vw,80px);padding-bottom:28px;}
-.rmf-footer a{color:inherit;text-decoration:none;}
-.rmf-logo{display:inline-flex;font-size:2.6rem;font-weight:850;line-height:1;letter-spacing:-.09em;}
-.rmf-logo span,.rmf-tagline em{color:#d4f65a;}
-.rmf-tagline{margin:15px 0 9px;font-size:clamp(1.6rem,2.4vw,2.15rem);line-height:1.08;font-weight:750;letter-spacing:-.045em;}
-.rmf-tagline em{font-family:Georgia,serif;font-weight:400;}
-.rmf-description{max-width:30ch;color:#c7cec2;font-size:.88rem;line-height:1.65;margin:0;}
-.rmf-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;}
-.rmf-group h2{font-size:.78rem;font-weight:750;letter-spacing:.04em;color:#faf7f2;margin:0 0 10px;}
-.rmf-group ul{list-style:none;padding:0;margin:0;display:grid;gap:1px;}
-.rmf-group a{display:inline-flex;align-items:center;min-height:32px;color:#c7cec2;font-size:.88rem;line-height:1.4;overflow-wrap:anywhere;transition:color .18s;}
-.rmf-bottom{border-top:1px solid #4b574a;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:15px;}
-.rmf-bottom p{font-size:.75rem;color:#c7cec2;margin:0;line-height:1.6;}
-.rmf-region{display:inline-flex;align-items:center;gap:9px;border:1px solid #66715f;border-radius:999px;min-height:44px;padding:9px 14px;font-size:.8rem;font-weight:600;transition:background .2s,border-color .2s;}
-.rmf-region svg:last-child{transition:transform .2s;}
-.rmf-footer a:focus-visible{outline:2px solid #d4f65a;outline-offset:4px;border-radius:5px;box-shadow:none;}
-@media(hover:hover){.rmf-group a:hover{color:#d4f65a;text-decoration:underline;text-underline-offset:4px;}.rmf-region:hover{background:#354235;border-color:#d4f65a;}.rmf-region:hover svg:last-child{transform:translate(2px,-2px);}}
-@media(max-width:900px){.rmf-main{grid-template-columns:1fr;gap:28px;}}
-@media(max-width:520px){.rmf-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;}.rmf-group a{min-height:44px;}.rmf-bottom{align-items:flex-start;flex-direction:column;}.rmf-main{padding-bottom:20px;}}
-@media(prefers-reduced-motion:reduce){.rmf-footer *{transition:none!important;animation:none!important;}.rmf-region:hover svg:last-child{transform:none;}}
+.rfx-footer{background:var(--rooma-raised,#f0efea);color:var(--rooma-ink,#242424);border-block-start:1px solid var(--rooma-line,#d5d2ca);font-family:inherit;margin-top:auto;}
+.rfx-footer *{box-sizing:border-box;}
+.rfx-footer a{color:inherit;text-decoration:none;}
+.rfx-footer a:focus-visible{outline:2px solid var(--rooma-focus,#435d20);outline-offset:3px;}
+.rfx-shell{max-width:1440px;margin-inline:auto;padding:32px clamp(16px,3.1vw,48px) 16px;}
+.rfx-main{display:grid;grid-template-columns:minmax(180px,.85fr) minmax(0,2.2fr);gap:clamp(24px,4vw,60px);padding-block-end:24px;}
+.rfx-brand{min-width:0;}
+.rfx-logo{display:inline-flex;align-items:center;min-height:44px;font-size:2rem;font-weight:850;letter-spacing:-.085em;line-height:1;}
+.rfx-logo span{color:var(--rooma-link,#435d20);}
+.rfx-description{margin:10px 0 16px;max-width:32ch;color:var(--rooma-muted,#595959);font-size:.875rem;line-height:1.6;overflow-wrap:anywhere;}
+.rfx-region{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--rooma-control,#84817a);border-radius:10px;font-size:.8rem;font-weight:600;}
+.rfx-region span{min-width:0;overflow-wrap:anywhere;}
+.rfx-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;}
+.rfx-group{min-width:0;}
+.rfx-group h2{margin:0 0 8px;font-size:.875rem;font-weight:650;line-height:1.5;overflow-wrap:anywhere;}
+.rfx-group ul{list-style:none;margin:0;padding:0;}
+.rfx-group a{display:inline-flex;align-items:center;min-height:36px;padding-block:4px;color:var(--rooma-muted,#595959);font-size:.84rem;line-height:1.45;overflow-wrap:anywhere;max-width:100%;}
+.rfx-bottom{border-block-start:1px solid var(--rooma-line,#d5d2ca);padding-block-start:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 20px;color:var(--rooma-muted,#595959);font-size:.78rem;}
+.rfx-bottom p{margin:0;}
+.rfx-bottom a{display:inline-flex;align-items:center;min-height:44px;}
+@media(hover:hover){.rfx-footer a:not(.rfx-logo):hover{text-decoration:underline;text-underline-offset:3px;color:var(--rooma-link,#435d20);}.rfx-region:hover{background:var(--rooma-surface,#fff);}}
+@media(max-width:900px){.rfx-main{grid-template-columns:1fr;gap:24px;}.rfx-group a{min-height:44px;}}
+@media(max-width:560px){.rfx-shell{padding-block-start:24px;}.rfx-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}}
+@media(max-width:340px){.rfx-nav{grid-template-columns:1fr;}}
 `;

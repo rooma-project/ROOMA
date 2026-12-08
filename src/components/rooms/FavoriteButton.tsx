@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useLanguage } from "@/lib/useLanguage";
 import { toast } from "@/lib/toast";
+
 import {
   useFavorites,
   type FavoriteRoomId,
@@ -50,7 +51,7 @@ export default function FavoriteButton({
 
         toast.error(
           t("favoriteError"),
-          "Giriş durumunu veya Supabase izinlerini kontrol et."
+          t("favoriteErrorDetail")
         );
       } else if (wasSaved) {
         toast.info(
@@ -65,7 +66,11 @@ export default function FavoriteButton({
       }
     } catch {
       setError(true);
-      toast.error(t("favoriteError"));
+
+      toast.error(
+        t("favoriteError"),
+        t("favoriteErrorDetail")
+      );
     } finally {
       setBusy(false);
     }
@@ -76,6 +81,7 @@ export default function FavoriteButton({
       <button
         type="button"
         aria-pressed={isSaved}
+        aria-busy={busy || loading}
         aria-label={
           isSaved
             ? t("savedFavorite")
@@ -83,7 +89,7 @@ export default function FavoriteButton({
         }
         disabled={busy || loading}
         onClick={handleFavoriteClick}
-        className={`rooma-motion-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-center text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-60 ${
+        className={`rooma-motion-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-center text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60 ${
           isSaved
             ? "border-[#202820] bg-[#D4F65A] text-[#202820]"
             : "border-[#D5D8CB] bg-white text-[#202820] hover:border-[#202820] hover:bg-[#FAF7F2]"
@@ -100,7 +106,7 @@ export default function FavoriteButton({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
         </svg>
 
         <span

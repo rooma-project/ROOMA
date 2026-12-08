@@ -3,6 +3,10 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { getLanguageInfo, translate } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
+import { planningCopy } from "@/lib/planningCopy";
+import { trustCopy } from "@/lib/trustCopy";
+import { groupCopy } from "@/lib/groupCopy";
+import { exchangeCopy } from "@/lib/exchangeCopy";
 import type { MessageKey } from "@/messages/en";
 
 const titles: Record<string, MessageKey> = {
@@ -28,6 +32,10 @@ export default function LocaleSync() {
     const info = getLanguageInfo(locale);
     document.documentElement.lang = info.locale;
     document.documentElement.dir = info.dir;
+    if (pathname === "/safety") { document.title = `${trustCopy(locale).safety} | ROOMA`; return; }
+    if (pathname === "/find-together") { document.title = `${groupCopy[locale][0]} | ROOMA`; return; }
+    if (pathname === "/exchange") { document.title = `${exchangeCopy[locale][0]} | ROOMA`; return; }
+    if (pathname === "/living-tools") { document.title = `${planningCopy[locale].title} | ROOMA`; return; }
     const key = keyForPath(pathname ?? "");
     if (key) {
       const label = translate(locale,key);

@@ -1,14 +1,19 @@
 
 import type { Metadata } from "next";
-import "leaflet/dist/leaflet.css";
 
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import LandlordDashboard from "@/components/dashboard/LandlordDashboard";
+import SafetyQuickLinks from "@/components/ui/SafetyQuickLinks";
 
 export const metadata: Metadata = {
   title: "Landlord Dashboard | ROOMA",
-  description: "Manage your student accommodation listings.",
+  description:
+    "Manage your student accommodation listings.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function DashboardPage() {
@@ -16,8 +21,10 @@ export default function DashboardPage() {
     <>
       <Navbar />
 
-      <main>
+      <main id="main-content">
         <LandlordDashboard />
+
+        <SafetyQuickLinks variant="dashboard" />
       </main>
 
       <Footer />

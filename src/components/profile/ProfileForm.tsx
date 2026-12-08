@@ -1,36 +1,69 @@
 
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import DesignSelect from "@/components/ui/DesignSelect";
 import FormStyles from "@/components/ui/FormStyles";
+
 import AccountIcon, {
   IconTile,
   type AccountIconName,
 } from "@/components/ui/AccountIcon";
+
 import { accountCopy } from "@/lib/accountCopy";
 import { registerCopy } from "@/lib/registerCopy";
 import { useLanguage } from "@/lib/useLanguage";
 import { toast } from "@/lib/toast";
+
+import LogoutButton from "@/components/ui/LogoutButton";
 import { supabase } from "@/lib/supabase/client";
 
 const currencies = [
-  "TRY", "EUR", "USD", "GBP", "CAD", "AUD",
-  "CHF", "NOK", "SEK", "DKK", "PLN", "UAH",
-  "RUB", "JPY", "KRW", "CNY", "AED", "SAR",
-  "BRL", "INR", "NZD", "MXN", "ZAR",
+  "TRY",
+  "EUR",
+  "USD",
+  "GBP",
+  "CAD",
+  "AUD",
+  "CHF",
+  "NOK",
+  "SEK",
+  "DKK",
+  "PLN",
+  "UAH",
+  "RUB",
+  "JPY",
+  "KRW",
+  "CNY",
+  "AED",
+  "SAR",
+  "BRL",
+  "INR",
+  "NZD",
+  "MXN",
+  "ZAR",
 ];
 
 const panel = "rf-panel min-w-0 p-5 sm:p-8";
 
 export default function ProfileForm() {
   const router = useRouter();
-  const { locale, dir, t } = useLanguage();
-  const c = accountCopy[locale];
 
-  const [userId, setUserId] = useState<string | null>(null);
+  const { locale, dir, t } = useLanguage();
+
+  const c = accountCopy[locale];
+  const tr = locale === "tr";
+
+  const [userId, setUserId] =
+    useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
   const [university, setUniversity] = useState("");
@@ -41,12 +74,17 @@ export default function ProfileForm() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+
+  const [errorMessage, setErrorMessage] =
+    useState("");
+
   const [notice, setNotice] = useState<
     "profileSaved" | "profileInvalid" | null
   >(null);
 
-  // 1. Giriş yapan kullanıcının profilini getir.
+  // Supabase üzerinden giriş yapan kullanıcının
+  // gerçek profil bilgilerini getir.
+
   useEffect(() => {
     let active = true;
 
@@ -55,8 +93,12 @@ export default function ProfileForm() {
       setErrorMessage("");
 
       try {
-        const { data: authData, error: authError } =
-          await supabase.auth.getUser();
+        const {
+          data: authData,
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (!active) return;
 
         if (authError || !authData.user) {
           router.replace("/login");
@@ -65,31 +107,41 @@ export default function ProfileForm() {
 
         const currentUserId = authData.user.id;
 
-        
-const { data: profile, error: profileError } =
-  await supabase
-    .from("profiles")
-    .select("full_name, university, study_field, monthly_budget, preferred_currency, bio")
-    .eq("id", currentUserId)
-    .single();
+        const {
+          data: profile,
+          error: profileError,
+        } = await supabase
+          .from("profiles")
+          .select(
+            "full_name, university, study_field, monthly_budget, preferred_currency, bio"
+          )
+          .eq("id", currentUserId)
+          .single();
 
+        if (!active) return;
 
         if (profileError) {
           throw profileError;
         }
 
-        if (!active) return;
-
         setUserId(currentUserId);
+
         setFullName(profile.full_name ?? "");
+
         setUniversity(profile.university ?? "");
+
         setStudyField(profile.study_field ?? "");
+
         setBudget(
           profile.monthly_budget == null
             ? ""
             : String(profile.monthly_budget)
         );
-        setCurrency(profile.preferred_currency ?? "TRY");
+
+        setCurrency(
+          profile.preferred_currency ?? "TRY"
+        );
+
         setBio(profile.bio ?? "");
       } catch (error) {
         if (!active) return;
@@ -97,7 +149,9 @@ const { data: profile, error: profileError } =
         setErrorMessage(
           error instanceof Error
             ? error.message
-            : "Profil bilgileri yüklenemedi."
+            : tr
+              ? "Profil bilgileri yüklenemedi."
+              : "Unable to load profile information."
         );
       } finally {
         if (active) {
@@ -106,15 +160,19 @@ const { data: profile, error: profileError } =
       }
     }
 
-    loadProfile();
+    void loadProfile();
 
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, tr]);
 
-  // 2. Profil değişikliklerini Supabase'e kaydet.
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  // Profil değişikliklerini gerçek kullanıcı
+  // hesabına kaydet.
+
+  async function submit(
+    e: FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
 
     if (saving || loading) return;
@@ -127,7 +185,8 @@ const { data: profile, error: profileError } =
       !fullName.trim() ||
       !budget.trim() ||
       !Number.isFinite(Number(budget)) ||
-      Number(budget) < 0
+      Number(budget) < 0 ||
+      !currencies.includes(currency)
     ) {
       setNotice("profileInvalid");
       return;
@@ -136,9 +195,10 @@ const { data: profile, error: profileError } =
     setSaving(true);
 
     try {
-      // Kaydetmeden önce oturumu yeniden doğrula.
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
+      const {
+        data: authData,
+        error: authError,
+      } = await supabase.auth.getUser();
 
       if (
         authError ||
@@ -146,7 +206,9 @@ const { data: profile, error: profileError } =
         authData.user.id !== userId
       ) {
         throw new Error(
-          "Oturum doğrulanamadı. Lütfen tekrar giriş yap."
+          tr
+            ? "Oturum doğrulanamadı. Lütfen tekrar giriş yap."
+            : "Unable to verify your session. Please sign in again."
         );
       }
 
@@ -169,16 +231,27 @@ const { data: profile, error: profileError } =
       }
 
       if (!data) {
-        throw new Error("Profil güncellenemedi.");
+        throw new Error(
+          tr
+            ? "Profil güncellenemedi."
+            : "Unable to update your profile."
+        );
       }
 
       setNotice("profileSaved");
-      toast.info(c.profileSaved);
+
+      toast.info(
+        tr
+          ? "Profil bilgilerin kaydedildi."
+          : "Your profile has been saved."
+      );
     } catch (error) {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : "Profil kaydedilirken hata oluştu."
+          : tr
+            ? "Profil kaydedilirken hata oluştu."
+            : "An error occurred while saving your profile."
       );
     } finally {
       setSaving(false);
@@ -203,25 +276,25 @@ const { data: profile, error: profileError } =
       href: "/preferences",
       title: t("preferences"),
       icon: "sliders",
-      color: "#D4F65A",
+      color: "var(--rooma-lime)",
     },
     {
       href: "/dna",
       title: t("dna"),
       icon: "dna",
-      color: "#DCD6FA",
+      color: "var(--rooma-raised)",
     },
     {
       href: "/favorites",
       title: t("saved"),
       icon: "heart",
-      color: "#F5B39B",
+      color: "var(--rooma-raised)",
     },
     {
       href: "/messages",
       title: t("messages"),
       icon: "message",
-      color: "#CFE5F5",
+      color: "var(--rooma-raised)",
     },
   ];
 
@@ -259,74 +332,117 @@ const { data: profile, error: profileError } =
     <section
       lang={locale}
       dir={dir}
-      className="rf-form mx-auto max-w-[1160px] px-4 py-8 sm:px-8 sm:py-14"
+      className="rf-form rooma-profile mx-auto max-w-[1160px] px-4 py-8 sm:px-8 sm:py-14"
     >
       <FormStyles />
 
-      <div className="mb-7 grid gap-4 rounded-[30px] bg-[#202820] p-6 text-[#FAF7F2] sm:grid-cols-[1fr_auto] sm:p-10">
-        <div className="min-w-0">
-          <p className="mb-4 text-xs font-semibold text-[#D4F65A]">
-            ROOMA / {t("yourAccount")}
-          </p>
+      <style>{`
+        .rooma-profile .rooma-profile-label,
+        .rooma-profile .rooma-profile-budget .rh-selectLabel {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 20px;
+          margin: 0 0 8px;
+          color: var(--rooma-ink);
+          font-size: .875rem;
+          font-weight: 600;
+          line-height: 1.4;
+          overflow-wrap: anywhere;
+        }
 
-          <h1 className="break-words text-4xl font-bold tracking-tight sm:text-6xl">
-            {t("profile")}
-          </h1>
+        .rooma-profile .rooma-profile-budget {
+          display: grid;
+          grid-template-columns: minmax(0,1fr);
+          gap: 12px;
+          align-items: end;
+        }
 
-          <p className="mt-4 text-sm leading-relaxed text-[#D9E0D5]">
-            Profil bilgilerini düzenleyebilir ve kaydedebilirsin.
-          </p>
-        </div>
+        html .rooma-profile .rooma-profile-budget .rh-select {
+          gap: 0;
+        }
 
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 130 100"
-          className="h-24 w-32 self-center justify-self-start sm:h-32 sm:w-44"
-        >
-          <circle cx="58" cy="49" r="42" fill="#DCD6FA" />
-          <circle cx="89" cy="60" r="31" fill="#D4F65A" />
-          <circle
-            cx="58"
-            cy="40"
-            r="12"
-            fill="none"
-            stroke="#202820"
-            strokeWidth="2"
-          />
-          <path
-            d="M35 72c0-24 46-24 46 0M78 59l7 7 16-16"
-            fill="none"
-            stroke="#202820"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="106" cy="15" r="9" fill="#F5B39B" />
-        </svg>
-      </div>
+        html .rooma-profile .rooma-profile-budget
+        :is(.rf-field,.rh-selectTrigger) {
+          box-sizing: border-box;
+          height: 52px;
+          min-height: 52px;
+        }
+
+        @media(min-width:480px) {
+          .rooma-profile .rooma-profile-budget {
+            grid-template-columns:
+              repeat(2,minmax(0,1fr));
+            gap: 20px;
+          }
+        }
+      `}</style>
+
+      <header className="mb-6 border-b border-[var(--rooma-line)] pb-5">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          {t("profile")}
+        </h1>
+
+        <p className="mt-2 max-w-2xl text-sm text-[color:var(--rooma-muted)]">
+          {tr
+            ? "Kişisel bilgilerini, eğitim bilgilerini ve konaklama bütçeni yönet."
+            : "Manage your personal information, education details and accommodation budget."}
+        </p>
+      </header>
 
       {loading && (
-        <p role="status" className="mb-5 rounded-2xl bg-white p-4">
-          Profil bilgileri yükleniyor...
-        </p>
+        <div
+          role="status"
+          className={`${panel} mb-5 flex items-center gap-3`}
+        >
+          <span
+            aria-hidden="true"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--rooma-line)] border-t-[var(--rooma-focus)]"
+          />
+
+          <p className="text-sm">
+            {tr
+              ? "Profil bilgileri yükleniyor..."
+              : "Loading your profile..."}
+          </p>
+        </div>
       )}
 
       {errorMessage && (
         <p
           role="alert"
-          className="mb-5 rounded-2xl bg-red-50 p-4 text-red-800"
+          className="mb-5 rounded-[12px] bg-red-50 p-4 text-sm text-red-800"
         >
           {errorMessage}
         </p>
       )}
 
-      {!loading && (
+      {!loading && !userId && (
+        <div className={panel}>
+          <p className="mb-4 text-sm">
+            {tr
+              ? "Profiline erişmek için oturumunu kontrol et."
+              : "Check your session to access your profile."}
+          </p>
+
+          <Link
+            href="/login"
+            className="rf-submit inline-flex items-center justify-center"
+          >
+            {t("signin")}
+          </Link>
+        </div>
+      )}
+
+      {!loading && userId && (
         <div className="grid items-start gap-5 lg:grid-cols-[.78fr_1.22fr]">
+
           <aside className="grid min-w-0 gap-4">
             <div className={panel}>
+
               <div className="flex items-center gap-4">
                 <span
-                  className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[24px] bg-[#D4F65A] text-3xl font-black"
+                  className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[var(--rooma-raised)] text-3xl font-semibold"
                   aria-hidden="true"
                 >
                   {initials || "?"}
@@ -340,18 +456,24 @@ const { data: profile, error: profileError } =
                     {fullName || registerCopy[locale][2]}
                   </h2>
 
-                  <p className="mt-1 text-sm text-[#666E61]">
-                    ROOMA
+                  <p className="mt-1 text-sm text-[color:var(--rooma-muted)]">
+                    {tr
+                      ? "ROOMA hesabı"
+                      : "ROOMA account"}
                   </p>
                 </div>
               </div>
 
               <p
                 dir="auto"
-                className="mt-5 break-words text-sm text-[#666E61]"
+                className="mt-5 break-words text-sm text-[color:var(--rooma-muted)]"
               >
                 {university}
-                {university && studyField ? " · " : ""}
+
+                {university && studyField
+                  ? " · "
+                  : ""}
+
                 {studyField}
               </p>
             </div>
@@ -361,24 +483,32 @@ const { data: profile, error: profileError } =
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rooma-motion-press flex min-h-[76px] min-w-0 items-center gap-3 rounded-[22px] border border-[#D5D8CB] bg-white p-3 hover:border-[#527118] focus-visible:outline-2 focus-visible:outline-offset-3"
+                  className="rooma-motion-press flex min-h-[56px] min-w-0 items-center gap-3 rounded-[14px] border border-[var(--rooma-line)] bg-[var(--rooma-surface)] p-3 hover:border-[var(--rooma-focus)] focus-visible:outline-2 focus-visible:outline-offset-3"
                 >
                   <IconTile
                     name={item.icon}
                     color={item.color}
                   />
+
                   <span className="min-w-0 flex-1 break-words text-sm font-semibold">
                     {item.title}
                   </span>
-                  <AccountIcon name="arrow" size={18} />
+
+                  <AccountIcon
+                    name="arrow"
+                    size={18}
+                  />
                 </Link>
               ))}
             </div>
+
+            <LogoutButton />
           </aside>
 
           <div className={panel}>
             <div className="mb-6 flex items-center gap-3">
               <IconTile name="user" />
+
               <h2 className="break-words text-2xl font-bold tracking-tight">
                 {c.personal}
               </h2>
@@ -386,51 +516,76 @@ const { data: profile, error: profileError } =
 
             <form
               onSubmit={submit}
-              onChange={() => setNotice(null)}
+              onChange={() => {
+                setNotice(null);
+                setErrorMessage("");
+              }}
               autoComplete="off"
+              method="post"
+              aria-busy={saving}
               className="grid gap-5"
             >
-              <div className="grid gap-5 sm:grid-cols-2">
-                {fields.map((f) => (
-                  <div key={f.id} className="min-w-0">
+
+              <fieldset
+                disabled={saving}
+                className="grid min-w-0 gap-5 border-0 p-0 disabled:opacity-70"
+              >
+
+                <div className="grid gap-5 sm:grid-cols-2">
+
+                  {fields.map((f) => (
+                    <div
+                      key={f.id}
+                      className={`min-w-0 ${
+                        f.id === "studyField"
+                          ? "sm:col-span-2"
+                          : ""
+                      }`}
+                    >
+
+                      <label
+                        htmlFor={f.id}
+                        className="rooma-profile-label"
+                      >
+                        <AccountIcon
+                          name={f.icon}
+                          size={18}
+                        />
+
+                        {f.label}
+                      </label>
+
+                      <input
+                        id={f.id}
+                        className="rf-field"
+                        dir="auto"
+                        value={f.value}
+                        maxLength={f.max}
+                        required={f.required}
+                        onChange={(e) =>
+                          f.set(e.target.value)
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rooma-profile-budget">
+
+                  <div className="min-w-0">
+
                     <label
-                      htmlFor={f.id}
-                      className="mb-2 flex items-center gap-2 text-sm font-semibold"
+                      htmlFor="budget"
+                      className="rooma-profile-label"
                     >
                       <AccountIcon
-                        name={f.icon}
+                        name="wallet"
                         size={18}
                       />
-                      {f.label}
+
+                      {c.budget}
                     </label>
 
-                    <input
-                      id={f.id}
-                      className="rf-field"
-                      dir="auto"
-                      value={f.value}
-                      maxLength={f.max}
-                      required={f.required}
-                      onChange={(e) =>
-                        f.set(e.target.value)
-                      }
-                    />
-                  </div>
-                ))}
-
-                <div className="min-w-0">
-                  <label
-                    htmlFor="budget"
-                    className="mb-2 flex items-center gap-2 text-sm font-semibold"
-                  >
-                    <AccountIcon
-                      name="wallet"
-                      size={18}
-                    />
-                    {c.budget}
-                  </label>
-
-                  <div className="flex min-w-0 gap-2">
                     <input
                       id="budget"
                       type="number"
@@ -441,69 +596,90 @@ const { data: profile, error: profileError } =
                       onChange={(e) =>
                         setBudget(e.target.value)
                       }
-                      className="rf-field flex-1"
+                      className="rf-field"
                     />
 
-                    <select
-                      aria-label={t("currencyTitle")}
-                      value={currency}
-                      dir="ltr"
-                      onChange={(e) =>
-                        setCurrency(e.target.value)
-                      }
-                      className="rf-field !w-[94px] shrink-0 !px-2"
-                    >
-                      {currencies.map((code) => (
-                        <option
-                          key={code}
-                          value={code}
-                        >
-                          {code}
-                        </option>
-                      ))}
-                    </select>
                   </div>
+
+                  <div className="min-w-0">
+                    <DesignSelect
+                      label={t("currencyTitle")}
+                      value={currency}
+                      options={currencies.map(
+                        (code) => ({
+                          value: code,
+                          label: code,
+                        })
+                      )}
+                      icon="wallet"
+                      onChange={(code) => {
+                        if (
+                          saving ||
+                          code === currency
+                        ) {
+                          return;
+                        }
+
+                        setCurrency(code);
+                        setBudget("");
+                        setNotice(null);
+                        setErrorMessage("");
+                      }}
+                    />
+                  </div>
+
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="bio"
-                  className="mb-2 flex items-center gap-2 text-sm font-semibold"
-                >
-                  <AccountIcon
-                    name="note"
-                    size={18}
+                <div>
+                  <label
+                    htmlFor="bio"
+                    className="mb-2 flex items-center gap-2 text-sm font-semibold"
+                  >
+                    <AccountIcon
+                      name="note"
+                      size={18}
+                    />
+
+                    {c.bio}
+                  </label>
+
+                  <textarea
+                    id="bio"
+                    dir="auto"
+                    rows={5}
+                    maxLength={500}
+                    value={bio}
+                    onChange={(e) =>
+                      setBio(e.target.value)
+                    }
+                    className="rf-field"
                   />
-                  {c.bio}
-                </label>
 
-                <textarea
-                  id="bio"
-                  dir="auto"
-                  rows={5}
-                  maxLength={500}
-                  value={bio}
-                  onChange={(e) =>
-                    setBio(e.target.value)
-                  }
-                  className="rf-field"
-                />
-
-                <p className="mt-2 text-end text-xs text-[#666E61]">
-                  <bdi>{bio.length}/500</bdi>
-                </p>
-              </div>
+                  <p className="mt-2 text-end text-xs text-[color:var(--rooma-muted)]">
+                    <bdi>
+                      {bio.length}/500
+                    </bdi>
+                  </p>
+                </div>
+              </fieldset>
 
               <button
                 type="submit"
                 disabled={saving || !userId}
-                className="rf-submit gap-2 sm:justify-self-start disabled:opacity-50"
+                className="rf-submit gap-2 sm:justify-self-start disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>
-                  {saving ? "Kaydediliyor..." : c.save}
+                  {saving
+                    ? tr
+                      ? "Kaydediliyor..."
+                      : "Saving..."
+                    : c.save}
                 </span>
-                <AccountIcon name="check" size={18} />
+
+                <AccountIcon
+                  name="check"
+                  size={18}
+                />
               </button>
 
               {notice && (
@@ -513,13 +689,17 @@ const { data: profile, error: profileError } =
                       ? "alert"
                       : "status"
                   }
-                  className={`rounded-2xl p-4 text-sm ${
+                  className={`rounded-[12px] p-4 text-sm ${
                     notice === "profileInvalid"
                       ? "bg-red-50 text-red-800"
-                      : "bg-[#EAF3CF]"
+                      : "bg-[var(--rooma-soft)] text-[color:var(--rooma-ink)]"
                   }`}
                 >
-                  {c[notice]}
+                  {notice === "profileSaved"
+                    ? tr
+                      ? "Profil bilgilerin başarıyla kaydedildi."
+                      : "Your profile has been saved successfully."
+                    : c.profileInvalid}
                 </p>
               )}
             </form>

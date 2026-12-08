@@ -21,4 +21,9 @@ const paths = {
 } as const;
 export type AccountIconName = keyof typeof paths;
 export default function AccountIcon({ name, size = 20 }: { name: AccountIconName; size?: number }) { return <svg aria-hidden="true" data-directional={name === "arrow" || name === "back" ? "true" : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]}/></svg>; }
-export function IconTile({ name, color = "#DCD6FA", children }: { name: AccountIconName; color?: string; children?: ReactNode }) { return <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl rooma-brand-ink text-[#202820]" style={{background:color}}><AccountIcon name={name} size={24}/>{children}</span>; }
+// Preserve the existing color prop for callers, but map legacy V2 tiles to
+// semantic surfaces. Accent is reserved for the existing lime variants.
+export function IconTile({ name, color, children }: { name: AccountIconName; color?: string; children?: ReactNode }) {
+  const accent = color?.toLowerCase() === "#d4f65a" || color?.toLowerCase() === "#c8e66b" || color === "var(--rooma-lime)";
+  return <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px]" style={{background:accent?"var(--rooma-lime)":"var(--rooma-raised)",color:accent?"var(--rooma-on-accent)":"var(--rooma-ink)"}}><AccountIcon name={name} size={24}/>{children}</span>;
+}
