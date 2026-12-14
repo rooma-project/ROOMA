@@ -10,6 +10,17 @@ type Props = {
   options: readonly DesignOption[];
   onChange: (value: string) => void;
   icon: "location" | "wallet" | "clock" | "calendar";
+  /**
+   * Multiple mode: `selectedValues` are ticked, clicking an option calls
+   * onChange with that option (the parent toggles it) and keeps the menu open.
+   */
+  multiple?: boolean;
+  selectedValues?: readonly string[];
+  /**
+   * Trigger text when nothing is selected. In single mode it is shown when
+   * `value` matches no option (e.g. a cleared choice).
+   */
+  placeholder?: string;
 };
 
 function FieldIcon({ icon }: { icon: Props["icon"] }) {
@@ -20,7 +31,7 @@ function FieldIcon({ icon }: { icon: Props["icon"] }) {
 
 const fold = (text: string) => text.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-export default function DesignSelect({ label, value, options, onChange, icon }: Props) {
+export default function DesignSelect({ label, value, options, onChange, icon, multiple = false, selectedValues = [], placeholder }: Props) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -29,6 +40,14 @@ export default function DesignSelect({ label, value, options, onChange, icon }: 
   const [active, setActive] = useState(0);
   const selected = Math.max(0, options.findIndex(option => option.value === value));
   const current = options[selected];
+  const isSelected = (option: DesignOption) => multiple ? selectedValues.includes(option.value) : value === option.value;
+  const chosen = multiple ? options.filter(isSelected) : [];
+  const triggerText = multiple
+    ? chosen.length === 0 ? placeholder ?? label
+      : chosen.length <= 2 ? chosen.map(option => option.label).join(", ")
+      : `${chosen[0].label}, ${chosen[1].label} +${chosen.length - 2}`
+    : placeholder !== undefined && !options.some(option => option.value === value) ? placeholder
+    : current?.label ?? "Select";
 
   useEffect(() => {
     if (!open) return;
@@ -61,6 +80,7 @@ export default function DesignSelect({ label, value, options, onChange, icon }: 
     const option = options[index];
     if (!option) return;
     onChange(option.value);
+    if (multiple) { setActive(index); return; }
     setOpen(false);
     trigger.current?.focus({ preventScroll: true });
   }
@@ -97,13 +117,13 @@ export default function DesignSelect({ label, value, options, onChange, icon }: 
     <style>{selectStyles}</style>
     <span id={`${id}-label`} className="rh-selectLabel">{label}</span>
     <button ref={trigger} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={`${id}-list`} aria-labelledby={`${id}-label ${id}-value`} aria-activedescendant={open ? `${id}-option-${active}` : undefined} className="rh-selectTrigger" onClick={() => open ? setOpen(false) : show()} onKeyDown={keyDown} onBlur={() => setOpen(false)}>
-      <FieldIcon icon={icon}/><span id={`${id}-value`} className="rh-selectValue">{current?.label ?? "Select"}</span>
+      <FieldIcon icon={icon}/><span id={`${id}-value`} className="rh-selectValue">{triggerText}</span>
       <svg className="rh-selectChevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
-    <div className="rh-selectMenu" id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} hidden={!open}>
-      {options.map((option, index) => <div key={option.value} role="option" id={`${id}-option-${index}`} aria-selected={value === option.value} data-active={index === active} className="rh-selectOption" onPointerMove={event => { if (event.pointerType === "mouse") setActive(index); }} onPointerDown={event => event.preventDefault()} onClick={() => choose(index)}>
+    <div className="rh-selectMenu" id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} aria-multiselectable={multiple || undefined} hidden={!open}>
+      {options.map((option, index) => <div key={option.value} role="option" id={`${id}-option-${index}`} aria-selected={isSelected(option)} data-active={index === active} className="rh-selectOption" onPointerMove={event => { if (event.pointerType === "mouse") setActive(index); }} onPointerDown={event => event.preventDefault()} onClick={() => choose(index)}>
         <span className="rh-optionCopy"><strong>{option.label}</strong>{option.detail && <small>{option.detail}</small>}</span>
-        <span className="rh-optionCheck" aria-hidden="true">{value === option.value && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6"/></svg>}</span>
+        <span className="rh-optionCheck" aria-hidden="true">{isSelected(option) && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6"/></svg>}</span>
       </div>)}
     </div>
   </div>;

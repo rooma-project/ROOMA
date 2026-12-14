@@ -12,7 +12,7 @@ import Link from "next/link";
 
 import { useLanguage } from "@/lib/useLanguage";
 import { useRegion } from "@/lib/useRegion";
-import { foldCity } from "@/lib/markets";
+import { foldCity, roomInRegion } from "@/lib/markets";
 import { exploreCopy } from "@/lib/exploreCopy";
 import { mobileCopy } from "@/lib/mobileNav";
 
@@ -22,7 +22,6 @@ import {
 
 import {
   parseSmartSearch,
-  foldSearch,
   type SearchIntent,
 } from "@/lib/smartSearch";
 
@@ -30,6 +29,9 @@ import {
   defaultFilters,
   invalidDiscovery,
   filtersFromIntent,
+  locationList,
+  matchesLocation,
+  toggleLocation,
   type DiscoveryFilters,
 } from "@/lib/roomDiscovery";
 
@@ -127,25 +129,6 @@ function toCardRoom(
   };
 }
 
-function normalizeCountry(
-  value: string
-) {
-  const normalized =
-    foldCity(value).trim();
-
-  if (
-    [
-      "turkiye",
-      "turkey",
-      "tr",
-    ].includes(normalized)
-  ) {
-    return "turkiye";
-  }
-
-  return normalized;
-}
-
 // ============================================
 // 2. GELİŞMİŞ İLAN FİLTRELEME
 // ============================================
@@ -179,12 +162,11 @@ function filterListings(
 
   return rooms
     .filter((room) =>
-      foldSearch(
-        room.location
-      ).includes(
-        foldSearch(
-          filters.location.trim()
-        )
+      // Birden fazla konum seçilebilir;
+      // boş seçim tüm konumlar demektir.
+      matchesLocation(
+        room.location,
+        filters.location
       ) &&
 
       (
@@ -369,35 +351,17 @@ export default function FeaturedRooms() {
     );
   }
 
-  const selectedCity =
-    foldCity(region.city);
-
+  // Büyük/küçük harf ve alternatif
+  // şehir/ülke adları eşleşmeyi bozmaz.
   const rooms = region.ready
     ? publishedRooms
-        .filter((room) => {
-          const cityMatches =
-            foldCity(room.city) ===
-              selectedCity ||
-
-            foldCity(
-              `${room.city}, ${room.country}`
-            ) === selectedCity;
-
-          const countryMatches =
-            !region.market ||
-
-            normalizeCountry(
-              room.country
-            ) ===
-              normalizeCountry(
-                region.market.country
-              );
-
-          return (
-            cityMatches &&
-            countryMatches
-          );
-        })
+        .filter((room) =>
+          roomInRegion(
+            region.city,
+            region.market,
+            room
+          )
+        )
         .map(toCardRoom)
     : [];
 
@@ -440,12 +404,9 @@ export default function FeaturedRooms() {
       ? t("monthlyTotal")
       : t("rentExcluding");
 
+  // "Tüm odalar" seçeneği yok: seçili
+  // durumu tekrar seçmek filtreyi kaldırır.
   const furniture = [
-    {
-      value: "all",
-      label: t("allRooms"),
-    },
-
     {
       value: "yes",
       label: t("furnished"),
@@ -552,7 +513,9 @@ export default function FeaturedRooms() {
   ) {
     switch (key) {
       case "location":
-        return filters.location;
+        return locationList(
+          filters.location
+        ).join(", ");
 
       case "minPrice":
         return `${budgetLabel} · ${t("minimum")}: ${money(
@@ -1080,43 +1043,49 @@ export default function FeaturedRooms() {
               <DesignSelect
                 label={t("location")}
                 value={filters.location}
+                // Çoklu seçim: bir konuma tekrar
+                // basmak seçimi kaldırır. Hiç konum
+                // seçili değilse tüm odalar görünür.
+                multiple
+                selectedValues={locationList(
+                  filters.location
+                )}
+                placeholder={
+                  tr
+                    ? "Tüm konumlar"
+                    : "All locations"
+                }
                 options={[
-                  {
-                    value: "",
-
-                    label: t("allRooms"),
-                  },
-
                   ...areas.map((area) => ({
                     value: area,
 
                     label: area,
                   })),
 
-                  ...(
-                    filters.location &&
-
-                    !areas.includes(
-                      filters.location
+                  // Kayıtlı aramadan gelen ve
+                  // listede olmayan konumlar.
+                  ...locationList(
+                    filters.location
+                  )
+                    .filter(
+                      (location) =>
+                        !areas.includes(
+                          location
+                        )
                     )
+                    .map((location) => ({
+                      value: location,
 
-                      ? [
-                          {
-                            value:
-                              filters.location,
-
-                            label:
-                              filters.location,
-                          },
-                        ]
-
-                      : []
-                  ),
+                      label: location,
+                    })),
                 ]}
                 onChange={(value) =>
                   update(
                     "location",
-                    value
+                    toggleLocation(
+                      filters.location,
+                      value
+                    )
                   )
                 }
                 icon="location"
@@ -1176,10 +1145,14 @@ export default function FeaturedRooms() {
                   label={t("furnishing")}
                   value={filters.furnished}
                   options={furniture}
+                  placeholder={t("allRooms")}
                   onChange={(value) =>
                     update(
                       "furnished",
-                      value
+                      value ===
+                        filters.furnished
+                        ? "all"
+                        : value
                     )
                   }
                   icon="location"
@@ -1705,7 +1678,9 @@ export default function FeaturedRooms() {
                       }}
                     >
                       {[
-                        search.filters.location ||
+                        locationList(
+                          search.filters.location
+                        ).join(", ") ||
                           t("allRooms"),
 
                         search.filters.minPrice

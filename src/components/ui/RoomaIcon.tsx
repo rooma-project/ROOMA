@@ -30,7 +30,8 @@ const paths = {
   "arrow": "M5 12h14m-6-6 6 6-6 6",
   "back": "M19 12H5m6-6-6 6 6 6",
   "info": "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9h.01",
-  "note": "M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"
+  "note": "M5 3h14v18H5zM8 7h8M8 11h8M8 15h5",
+  "shield": "M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6l-9-4Z m-4 10 3 3 5-6"
 } as const;
 export type RoomaIconName = keyof typeof paths;
 export default function RoomaIcon({name,size=20}:{name:RoomaIconName;size?:number}) {

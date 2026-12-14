@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { marketForCity, marketForTimeZone, timeZoneLabel, getMarket } from "./markets";
+import { marketForCity, marketForTimeZone, timeZoneLabel, getMarket, displayCity } from "./markets";
 const KEY = "rooma:region:v1";
 const EVENT = "rooma:region-change";
 let fallback: string | null = null;
@@ -20,7 +20,7 @@ function save(value: string | null) {
   catch { if (value === null) fallback = `auto:${browserZone()}`; }
   window.dispatchEvent(new Event(EVENT));
 }
-export function selectCity(city: string) { const text = city.trim().slice(0, 120); if (!text) return; const market = marketForCity(text); save(market ? `market:${market.id}` : `city:${text}`); }
+export function selectCity(city: string) { const text = city.trim().slice(0, 120); if (!text) return; const market = marketForCity(text); save(market ? `market:${market.id}` : `city:${displayCity(text)}`); }
 export function selectMarket(id: string) { if (getMarket(id)) save(`market:${id}`); }
 export function resetRegionToAutomatic() { save(null); }
 export function useRegion() {

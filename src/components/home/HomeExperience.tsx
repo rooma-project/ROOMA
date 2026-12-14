@@ -15,7 +15,7 @@ import { useLanguage } from "@/lib/useLanguage";
 import { useRegion } from "@/lib/useRegion";
 import {
   SAMPLE_MARKET_ID,
-  foldCity,
+  roomInRegion,
 } from "@/lib/markets";
 
 import { discoveryCopy } from "@/lib/discoveryCopy";
@@ -144,24 +144,16 @@ export default function HomeExperience() {
     };
   }, []);
 
-  const selectedCity = foldCity(region.city);
-
   // Kullanıcının seçtiği şehirdeki ilanlar.
+  // Büyük/küçük harf ve alternatif adlar eşleşmeyi bozmaz.
   const cityRooms = region.ready
-    ? rooms.filter((room) => {
-        const cityMatches =
-          foldCity(room.city) === selectedCity ||
-          foldCity(
-            `${room.city}, ${room.country}`
-          ) === selectedCity;
-
-        const countryMatches =
-          !region.market ||
-          foldCity(room.country) ===
-            foldCity(region.market.country);
-
-        return cityMatches && countryMatches;
-      })
+    ? rooms.filter((room) =>
+        roomInRegion(
+          region.city,
+          region.market,
+          room
+        )
+      )
     : [];
 
   const available =

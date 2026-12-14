@@ -173,6 +173,9 @@ export default function RegisterExperience() {
           options: {
             data: {
               full_name: name.trim(),
+              // Veritabanı trigger'ı yalnızca
+              // student/landlord değerlerini kabul eder.
+              account_type: role,
             },
             emailRedirectTo:
               `${window.location.origin}/login`,

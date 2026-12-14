@@ -15,7 +15,6 @@ import { rooms } from "@/data/rooms";
 import { getPublishedRooms } from "@/lib/supabase/rooms";
 
 export const instant = false;
-export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return rooms.map((room) => ({

@@ -24,7 +24,11 @@ import { useLanguage } from "@/lib/useLanguage";
 import { toast } from "@/lib/toast";
 
 import LogoutButton from "@/components/ui/LogoutButton";
+import AuthRolePicker, {
+  type AuthRole,
+} from "@/components/ui/AuthRolePicker";
 import { supabase } from "@/lib/supabase/client";
+import { notifyAccountTypeChange } from "@/lib/useAccountType";
 
 const currencies = [
   "TRY",
@@ -71,6 +75,13 @@ export default function ProfileForm() {
   const [budget, setBudget] = useState("");
   const [currency, setCurrency] = useState("TRY");
   const [bio, setBio] = useState("");
+  const [accountType, setAccountType] =
+    useState<AuthRole>("student");
+
+  // Kısayollar kaydedilmiş hesap türüne göre gösterilir;
+  // formda kaydedilmemiş seçim onları değiştirmez.
+  const [savedAccountType, setSavedAccountType] =
+    useState<AuthRole>("student");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -113,7 +124,7 @@ export default function ProfileForm() {
         } = await supabase
           .from("profiles")
           .select(
-            "full_name, university, study_field, monthly_budget, preferred_currency, bio"
+            "full_name, university, study_field, monthly_budget, preferred_currency, bio, account_type"
           )
           .eq("id", currentUserId)
           .single();
@@ -143,6 +154,14 @@ export default function ProfileForm() {
         );
 
         setBio(profile.bio ?? "");
+
+        const loadedType: AuthRole =
+          profile.account_type === "landlord"
+            ? "landlord"
+            : "student";
+
+        setAccountType(loadedType);
+        setSavedAccountType(loadedType);
       } catch (error) {
         if (!active) return;
 
@@ -186,7 +205,9 @@ export default function ProfileForm() {
       !budget.trim() ||
       !Number.isFinite(Number(budget)) ||
       Number(budget) < 0 ||
-      !currencies.includes(currency)
+      !currencies.includes(currency) ||
+      (accountType !== "student" &&
+        accountType !== "landlord")
     ) {
       setNotice("profileInvalid");
       return;
@@ -221,6 +242,7 @@ export default function ProfileForm() {
           monthly_budget: Number(budget),
           preferred_currency: currency,
           bio: bio.trim(),
+          account_type: accountType,
         })
         .eq("id", authData.user.id)
         .select("id")
@@ -239,6 +261,12 @@ export default function ProfileForm() {
       }
 
       setNotice("profileSaved");
+
+      setSavedAccountType(accountType);
+
+      // Menü gibi açık bileşenler yeni
+      // hesap türünü hemen yansıtsın.
+      notifyAccountTypeChange();
 
       toast.info(
         tr
@@ -272,18 +300,31 @@ export default function ProfileForm() {
     icon: AccountIconName;
     color: string;
   }[] = [
-    {
-      href: "/preferences",
-      title: t("preferences"),
-      icon: "sliders",
-      color: "var(--rooma-lime)",
-    },
-    {
-      href: "/dna",
-      title: t("dna"),
-      icon: "dna",
-      color: "var(--rooma-raised)",
-    },
+    // Öğrenci: yaşam tercihleri ve ROOMA DNA.
+    // Ev sahibi: bunların yerine ilan yönetimi.
+    ...(savedAccountType === "landlord"
+      ? [
+          {
+            href: "/dashboard",
+            title: tr ? "İlanlarım" : "My listings",
+            icon: "listing" as const,
+            color: "var(--rooma-lime)",
+          },
+        ]
+      : [
+          {
+            href: "/preferences",
+            title: t("preferences"),
+            icon: "sliders" as const,
+            color: "var(--rooma-lime)",
+          },
+          {
+            href: "/dna",
+            title: t("dna"),
+            icon: "dna" as const,
+            color: "var(--rooma-raised)",
+          },
+        ]),
     {
       href: "/favorites",
       title: t("saved"),
@@ -530,6 +571,20 @@ export default function ProfileForm() {
                 disabled={saving}
                 className="grid min-w-0 gap-5 border-0 p-0 disabled:opacity-70"
               >
+
+                {/* Hesap türü: kayıt ekranındaki
+                    rol seçiciyle aynı bileşen */}
+
+                <AuthRolePicker
+                  value={accountType}
+                  onChange={(role) => {
+                    if (saving) return;
+
+                    setAccountType(role);
+                    setNotice(null);
+                    setErrorMessage("");
+                  }}
+                />
 
                 <div className="grid gap-5 sm:grid-cols-2">
 

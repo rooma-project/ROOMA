@@ -18,6 +18,7 @@ const paths = {
   people: "M16 21v-2a6 6 0 0 0-12 0v2m9-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm5-4a4 4 0 0 1 0 8m0 3a5 5 0 0 1 4 5v2",
   shield: "M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6l-9-4Z m-4 10 3 3 5-6",
   reset: "M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5",
+  listing: "M3 10 12 3l9 7v11H3V10Zm6 11v-8h6v8",
 } as const;
 export type AccountIconName = keyof typeof paths;
 export default function AccountIcon({ name, size = 20 }: { name: AccountIconName; size?: number }) { return <svg aria-hidden="true" data-directional={name === "arrow" || name === "back" ? "true" : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]}/></svg>; }

@@ -10,6 +10,10 @@ import ThemePicker from "@/components/ui/ThemePicker";
 
 import { supabase } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/useLanguage";
+import {
+  useAccountType,
+  type AccountType,
+} from "@/lib/useAccountType";
 import { planningCopy } from "@/lib/planningCopy";
 import { trustCopy } from "@/lib/trustCopy";
 import { groupCopy } from "@/lib/groupCopy";
@@ -36,7 +40,8 @@ type Icon =
   | "plus"
   | "dashboard"
   | "compass"
-  | "dna";
+  | "dna"
+  | "shield";
 
 function NavIcon({ name }: { name: Icon }) {
   return (
@@ -89,7 +94,7 @@ const account: NavItem[] = [
   { href: "/preferences", label: "preferences", icon: "settings" },
   { href: "/rooms/create", label: "listRoom", icon: "plus" },
   { href: "/dashboard", label: "dashboard", icon: "dashboard" },
-  { href: "/safety", label: "safety", icon: "settings" },
+  { href: "/safety", label: "safety", icon: "shield" },
 ];
 
 const region: NavItem = {
@@ -103,6 +108,39 @@ const messages: NavItem = {
   label: "messages",
   icon: "chat",
 };
+
+// Hesap menüsünü profildeki hesap türüne göre uyarla.
+// Oturum yoksa (null) bütün bağlantılar korunur.
+// Bu yalnızca arayüz düzenidir; yetki kontrolü değildir.
+function accountItems(type: AccountType): NavItem[] {
+  if (type === "landlord") {
+    return account.filter(
+      (item) => item.href !== "/preferences"
+    );
+  }
+
+  if (type === "student") {
+    // Öğrencide ilan yönetimi yerine
+    // oda arama ve harita bağlantıları.
+    const [profile, ...rest] = account.filter(
+      (item) =>
+        item.href !== "/rooms/create" &&
+        item.href !== "/dashboard"
+    );
+
+    return [
+      profile,
+      ...main.filter(
+        (item) =>
+          item.href === "/rooms" ||
+          item.href === "/map"
+      ),
+      ...rest,
+    ];
+  }
+
+  return account;
+}
 
 type Panel = "discover" | "account" | "mobile";
 
@@ -160,6 +198,9 @@ export default function Navbar() {
   const { locale, t } = useLanguage();
 
   const { unreadCount } = useMessageNotifications();
+
+  const accountType = useAccountType();
+  const accountLinks = accountItems(accountType);
 
   const labels = navCopy[locale];
   const logoutLabels = logoutCopy[locale];
@@ -459,8 +500,15 @@ export default function Navbar() {
     const shown = panel === name;
     const isAccount = name === "account";
 
+    // Ana menüde zaten görünen bağlantılar
+    // (ör. öğrenci menüsündeki Odalar/Harita)
+    // hesap düğmesini seçili göstermesin.
     const selected =
-      items.some((item) => active(item.href)) ||
+      items.some(
+        (item) =>
+          !(isAccount && main.includes(item)) &&
+          active(item.href)
+      ) ||
       (
         isAccount &&
         (
@@ -764,7 +812,7 @@ export default function Navbar() {
             {dropdown(
               "account",
               "yourAccount",
-              account,
+              accountLinks,
               "user"
             )}
           </nav>
@@ -826,7 +874,7 @@ export default function Navbar() {
               },
               {
                 label: "account",
-                items: account,
+                items: accountLinks,
               },
             ].map((group) => (
               <div

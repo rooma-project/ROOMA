@@ -36,16 +36,18 @@ import {
 import {
   sampleMarket,
   foldCity,
+  roomInRegion,
   type Market,
 } from "@/lib/markets";
 
 import {
   defaultFilters,
   invalidDiscovery,
+  locationList,
+  matchesLocation,
+  toggleLocation,
   type DiscoveryFilters,
 } from "@/lib/roomDiscovery";
-
-import { foldSearch } from "@/lib/smartSearch";
 
 import {
   getPublishedRooms,
@@ -471,33 +473,16 @@ function MapExplorerContent() {
   // Seçilen şehirdeki gerçek ilanları
   // Supabase sonuçlarından ayır.
 
+  // Büyük/küçük harf, aksan ve alternatif
+  // şehir/ülke adları eşleşmeyi bozmaz.
   const cityRooms = useMemo(() => {
-    const city = foldCity(
-      region.city
-    );
-
     return locatedRooms.filter(
-      (room) => {
-        const cityMatches =
-          foldCity(room.city) === city ||
-
-          foldCity(
-            `${room.city}, ${room.country}`
-          ) === city;
-
-        const countryMatches =
-          !region.market ||
-
-          foldCity(room.country) ===
-            foldCity(
-              region.market.country
-            );
-
-        return (
-          cityMatches &&
-          countryMatches
-        );
-      }
+      (room) =>
+        roomInRegion(
+          region.city,
+          region.market,
+          room
+        )
     );
   }, [
     locatedRooms,
@@ -614,12 +599,9 @@ function MapExplorerContent() {
       return cityRooms
         .filter(
           (room) =>
-            foldSearch(
-              room.location
-            ).includes(
-              foldSearch(
-                filters.location.trim()
-              )
+            matchesLocation(
+              room.location,
+              filters.location
             ) &&
 
             (
@@ -942,21 +924,28 @@ function MapExplorerContent() {
             label={t("location")}
             icon="location"
             value={filters.location}
-            options={[
-              {
-                value: "",
-                label: t("allRooms"),
-              },
-
-              ...areas.map((area) => ({
-                value: area,
-                label: area,
-              })),
-            ]}
+            // Çoklu seçim: tekrar basınca
+            // konum seçimden çıkar.
+            multiple
+            selectedValues={locationList(
+              filters.location
+            )}
+            placeholder={
+              tr
+                ? "Tüm konumlar"
+                : "All locations"
+            }
+            options={areas.map((area) => ({
+              value: area,
+              label: area,
+            }))}
             onChange={(value) =>
               update(
                 "location",
-                value
+                toggleLocation(
+                  filters.location,
+                  value
+                )
               )
             }
           />
@@ -1042,11 +1031,10 @@ function MapExplorerContent() {
               label={t("furnishing")}
               icon="location"
               value={filters.furnished}
+              // Seçili duruma tekrar basmak
+              // filtreyi kaldırır.
+              placeholder={t("allRooms")}
               options={[
-                {
-                  value: "all",
-                  label: t("allRooms"),
-                },
                 {
                   value: "yes",
                   label: t("furnished"),
@@ -1059,7 +1047,10 @@ function MapExplorerContent() {
               onChange={(value) =>
                 update(
                   "furnished",
-                  value
+                  value ===
+                    filters.furnished
+                    ? "all"
+                    : value
                 )
               }
             />

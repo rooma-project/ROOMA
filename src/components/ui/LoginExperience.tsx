@@ -3,15 +3,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AuthRolePicker, {
-  useAuthRoleCopy,
-  type AuthRole,
-} from "@/components/ui/AuthRolePicker";
 import AuthScene from "@/components/ui/AuthScene";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/useLanguage";
 import { loginCopy } from "@/lib/authCopy";
 import { supabase } from "@/lib/supabase/client";
+import { fetchAccountType } from "@/lib/useAccountType";
 
 type IconName =
   | "mail"
@@ -73,12 +70,6 @@ export default function LoginExperience() {
 
   const tr = locale === "tr";
 
-  const [role, setRole] =
-    useState<AuthRole>("student");
-
-  const [, , , landlordLabel, landlordHint] =
-    useAuthRoleCopy();
-
   const [
     welcome,
     intro,
@@ -138,10 +129,14 @@ export default function LoginExperience() {
       setVisible(false);
       setSubmitted(true);
 
-      // Rol seçimi yalnızca yönlendirme içindir.
-      // Kullanıcıya yeni bir yetki vermez.
+      // Hesap türü kayıt sırasında seçilir ve
+      // profilden okunur. Yalnızca yönlendirme içindir,
+      // kullanıcıya yeni bir yetki vermez.
+      const accountType =
+        await fetchAccountType().catch(() => null);
+
       router.replace(
-        role === "landlord"
+        accountType === "landlord"
           ? "/dashboard"
           : "/"
       );
@@ -212,9 +207,7 @@ export default function LoginExperience() {
             </Link>
 
             <span className="rounded-[10px] border border-[#796E78] px-3 py-2 text-xs font-medium text-[#E0D5CB]">
-              {role === "landlord"
-                ? landlordLabel
-                : t("studentLiving")}
+              {t("studentLiving")}
             </span>
           </div>
 
@@ -222,23 +215,17 @@ export default function LoginExperience() {
 
           <div>
             <p className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-3xl">
-              {role === "landlord"
-                ? t("listRoom")
-                : t("tagline1")}
+              {t("tagline1")}
 
               <br />
 
               <span className="font-medium text-[#C8E66B]">
-                {role === "landlord"
-                  ? t("dashboard")
-                  : t("tagline2")}
+                {t("tagline2")}
               </span>
             </p>
 
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#E0D5CB] sm:text-base">
-              {role === "landlord"
-                ? landlordHint
-                : t("footerDescription")}
+              {t("footerDescription")}
             </p>
           </div>
         </section>
@@ -253,9 +240,7 @@ export default function LoginExperience() {
           </h1>
 
           <p className="mt-2 text-sm leading-relaxed text-[color:var(--rooma-muted)] sm:text-base">
-            {role === "landlord"
-              ? landlordHint
-              : intro}
+            {intro}
           </p>
 
           <div
@@ -282,14 +267,6 @@ export default function LoginExperience() {
               disabled={busy || submitted}
               className="grid min-w-0 gap-4 disabled:opacity-70"
             >
-              <AuthRolePicker
-                value={role}
-                onChange={(value) => {
-                  setRole(value);
-                  clearFeedback();
-                }}
-              />
-
               <div className="grid gap-2">
                 <label
                   htmlFor="rooma-login-email"
@@ -447,18 +424,12 @@ export default function LoginExperience() {
             </p>
 
             <Link
-              href={
-                role === "landlord"
-                  ? "/dashboard"
-                  : "/profile"
-              }
+              href="/profile"
               className="rooma-motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[var(--rooma-line)] px-4 py-2 text-sm font-semibold hover:bg-[var(--rooma-raised)] focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              {role === "landlord"
-                ? t("dashboard")
-                : tr
-                  ? "Profilim"
-                  : "My profile"}
+              {tr
+                ? "Profilim"
+                : "My profile"}
 
               <Icon name="arrow" size={16} />
             </Link>
