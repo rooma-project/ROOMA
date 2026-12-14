@@ -165,7 +165,9 @@ ROOMA is developed collaboratively, with responsibilities distributed across fro
 - Collaborative Git and pull request workflows
 
 [Kerem Can Kuru](https://github.com/keremckuru)
+
 [Ertuğrul Öztürk](https://github.com/ertugrulozturk-yazilim)
+
 [Abdullah Baltürk](https://github.com/Abdullahbalturrkk)
 
 Backend and database contributions are developed collaboratively by the project team.
