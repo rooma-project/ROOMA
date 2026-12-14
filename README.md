@@ -164,9 +164,10 @@ ROOMA is developed collaboratively, with responsibilities distributed across fro
 - Housing and roommate discovery experiences
 - Collaborative Git and pull request workflows
 
-[GitHub Profile](https://github.com/keremckuru)
-[GitHub Profile](https://github.com/ertugrulozturk-yazilim)
-[GitHub Profile](https://github.com/keremckuru)
+[Kerem Can Kuru](https://github.com/keremckuru)
+[Ertuğrul Öztürk](https://github.com/ertugrulozturk-yazilim)
+[Abdullah Baltürk](https://github.com/Abdullahbalturrkk)
+
 Backend and database contributions are developed collaboratively by the project team.
 
 ## Academic Context
