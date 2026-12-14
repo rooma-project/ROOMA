@@ -164,13 +164,26 @@ ROOMA is developed collaboratively, with responsibilities distributed across fro
 - Housing and roommate discovery experiences
 - Collaborative Git and pull request workflows
 
-[Kerem Can Kuru](https://github.com/keremckuru)
+[GitHub Profile](https://github.com/keremckuru)
 
-[Ertuğrul Öztürk](https://github.com/ertugrulozturk-yazilim)
+### Backend Development and Integration
 
-[Abdullah Baltürk](https://github.com/Abdullahbalturrkk)
+**Ertuğrul Öztürk**
 
-Backend and database contributions are developed collaboratively by the project team.
+- Repository setup and branch management
+- Supabase project setup and client configuration
+- Database schema, tables and migrations
+- Row Level Security policies and secure RPC functions
+- Supabase authentication, session handling and user profiles
+- Account types for students and landlords
+- Rental request and room viewing backend
+- Supabase Storage integration for listing media
+- Frontend and backend integration
+- Migration of demo and locally stored data to Supabase
+- Listing map and region integration across Erasmus cities
+- Testing, build verification and bug fixing
+
+[GitHub Profile](https://github.com/ertugrulozturk-yazilim)
 
 ## Academic Context
 
