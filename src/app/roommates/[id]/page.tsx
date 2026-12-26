@@ -23,7 +23,10 @@ export default async function RoommateDetailPage({
   const uuidPattern =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  if (!uuidPattern.test(id)) {
+  // Sample profiles (demo_roommates) use small numeric ids; real users use UUIDs.
+  const samplePattern = /^[1-9]\d{0,8}$/;
+
+  if (!uuidPattern.test(id) && !samplePattern.test(id)) {
     notFound();
   }
 

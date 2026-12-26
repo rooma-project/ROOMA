@@ -10,6 +10,17 @@ import {
   type CloudRoommate,
 } from "@/lib/supabase/roommates";
 
+import {
+  getDemoRoommates,
+  type DemoRoommate,
+} from "@/lib/supabase/demoData";
+
+import {
+  localizeBio,
+  localizeDepartment,
+  localizedPrice,
+} from "@/lib/sampleContentCopy";
+
 import CloudReviewPanel from "@/components/ui/CloudReviewPanel";
 
 import {
@@ -38,6 +49,21 @@ import { discoveryCopy } from "@/lib/discoveryCopy";
 import { screenCopy } from "@/lib/screenCopy";
 
 import AccountIcon from "@/components/ui/AccountIcon";
+
+type ProfileRoommate = CloudRoommate | DemoRoommate;
+
+// Real users have UUIDs, sample profiles have numeric ids.
+async function findRoommate(
+  id: string
+): Promise<ProfileRoommate | null> {
+  if (/^\d+$/.test(id)) {
+    const samples = await getDemoRoommates();
+    return samples.find(sample => sample.id === Number(id)) ?? null;
+  }
+
+  const profiles = await getCloudRoommates();
+  return profiles.find(profile => profile.id === id) ?? null;
+}
 
 function answerLabel(
   question: PreferenceQuestion,
@@ -107,7 +133,7 @@ export default function RoommateDetail({
   const { locale, dir, t } = useLanguage();
 
   const [roommate, setRoommate] =
-    useState<CloudRoommate | null>(null);
+    useState<ProfileRoommate | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -119,15 +145,9 @@ export default function RoommateDetail({
     setError(false);
     setRoommate(null);
 
-    getCloudRoommates()
-      .then(profiles => {
-        if (!active) return;
-
-        setRoommate(
-          profiles.find(
-            profile => profile.id === roommateId
-          ) ?? null
-        );
+    findRoommate(roommateId)
+      .then(profile => {
+        if (active) setRoommate(profile);
       })
       .catch(error => {
         console.error(
@@ -194,7 +214,7 @@ export default function RoommateDetail({
 function RoommateProfile({
   roommate,
 }: {
-  roommate: CloudRoommate;
+  roommate: ProfileRoommate;
 }) {
   const {
     locale,
@@ -209,6 +229,14 @@ function RoommateProfile({
 
   async function startConversation() {
     if (openingConversation.current) return;
+
+    if (roommate.isDemo) {
+      window.alert(locale === "tr"
+        ? "Örnek profillerle gerçek sohbet başlatılamaz."
+        : "Demo profiles do not support real conversations.");
+      return;
+    }
+
     openingConversation.current = true;
     setOpening(true);
 
@@ -250,8 +278,9 @@ function RoommateProfile({
     .map(part => part[0])
     .join("");
 
-  const profileLabel =
-    locale === "tr"
+  const profileLabel = roommate.isDemo
+    ? c.sampleProfile
+    : locale === "tr"
       ? "Öğrenci profili"
       : "Student profile";
 
@@ -304,7 +333,9 @@ function RoommateProfile({
             >
               {roommate.university}
               {" · "}
-              {roommate.department}
+              {roommate.isDemo
+                ? localizeDepartment(locale, roommate)
+                : roommate.department}
             </p>
 
             {/* Konum ve bütçe */}
@@ -334,11 +365,13 @@ function RoommateProfile({
 
                 <p className="mt-1 break-words text-2xl font-semibold">
                   <bdi>
-                    {formatBudget(
-                      locale,
-                      roommate.budget,
-                      roommate.currency
-                    )}
+                    {roommate.isDemo
+                      ? localizedPrice(locale, roommate.budget)
+                      : formatBudget(
+                          locale,
+                          roommate.budget,
+                          roommate.currency
+                        )}
                   </bdi>
                 </p>
               </div>
@@ -373,7 +406,9 @@ function RoommateProfile({
               dir="auto"
               className="mt-3 leading-relaxed text-muted"
             >
-              {roommate.bio}
+              {roommate.isDemo
+                ? localizeBio(locale, roommate)
+                : roommate.bio}
             </p>
 
             {/* Mesajlaşma butonu */}
@@ -403,6 +438,10 @@ function RoommateProfile({
             roommate={roommate}
           />
 
+          {/* Yorum, şikâyet ve engelleme yalnızca gerçek kullanıcılar içindir */}
+
+          {!roommate.isDemo && (
+            <>
           {/* Gerçek değerlendirme paneli */}
 
           <CloudReviewPanel
@@ -429,6 +468,8 @@ function RoommateProfile({
             targetUserId={roommate.id}
             displayName={roommate.name}
           />
+            </>
+          )}
 
           {/* Tercihleri düzenleme */}
 
