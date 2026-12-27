@@ -151,7 +151,7 @@ These extended features are subject to further integration and testing.
 
 ## Team and Contributions
 
-ROOMA is developed collaboratively, with responsibilities distributed across frontend engineering, interface design, backend development and database integration.
+ROOMA is developed collaboratively, with responsibilities distributed across frontend development, backend and database development, planning, integration and testing.
 
 ### Frontend Development
 
@@ -166,24 +166,40 @@ ROOMA is developed collaboratively, with responsibilities distributed across fro
 
 [GitHub Profile](https://github.com/keremckuru)
 
-### Backend Development and Integration
+### Backend and Database Development
+
+**Abdullah Baltürk**
+
+- Database table planning
+- Supabase connection and PostgreSQL tables
+- User registration and sign-in system
+- Room listings and listing creation
+- Listing photo uploads with Supabase Storage
+- Real-time messaging with Supabase Realtime
+
+[GitHub Profile](https://github.com/Abdullahbalturrkk)
+
+### Planning, Integration and Testing
 
 **Ertuğrul Öztürk**
 
-- Repository setup and branch management
-- Supabase project setup and client configuration
-- Database schema, tables and migrations
-- Row Level Security policies and secure RPC functions
-- Supabase authentication, session handling and user profiles
-- Account types for students and landlords
-- Rental request and room viewing backend
-- Supabase Storage integration for listing media
+- Project requirements and test scenarios
 - Frontend and backend integration
-- Migration of demo and locally stored data to Supabase
-- Listing map and region integration across Erasmus cities
-- Testing, build verification and bug fixing
+- Region selection across Erasmus cities
+- Room search and listing tests
+- Matching algorithm tests
+- Project documentation and presentation
 
 [GitHub Profile](https://github.com/ertugrulozturk-yazilim)
+
+### Shared Work
+
+| Task | Contributors |
+|---|---|
+| Authentication integration, favorites and messaging integration | Kerem, Abdullah |
+| Interactive map, mobile compatibility and bug fixes | Kerem, Ertuğrul |
+| Row Level Security, weighted matching algorithm, authorization and privacy tests | Abdullah, Ertuğrul |
+| Repository setup, final system tests and delivery | All members |
 
 ## Academic Context
 
